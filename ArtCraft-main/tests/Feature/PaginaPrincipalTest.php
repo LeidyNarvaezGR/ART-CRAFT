@@ -4,17 +4,19 @@ namespace Tests\Feature;
 
 use App\Models\Producto;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\SimulaCatalogoLocal;
 use Tests\TestCase;
 
 class PaginaPrincipalTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabase, SimulaCatalogoLocal;
 
     protected function setUp(): void
     {
         parent::setUp();
 
         $this->seed();
+        $this->simularCatalogoLocal();
     }
 
     public function test_la_portada_carga_con_los_productos_destacados(): void

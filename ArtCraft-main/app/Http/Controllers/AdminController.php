@@ -32,25 +32,11 @@ class AdminController extends Controller
             'password' => 'required|string',
         ]);
 
-        if (!Auth::attempt($credenciales, $request->boolean('recordarme'))) {
+        if (!Auth::attempt($credenciales + ['rol' => 'admin'], $request->boolean('recordarme'))) {
             return back()
                 ->withInput($request->only('email'))
                 ->withErrors([
                     'email' => 'Credenciales incorrectas o sin permisos de administrador.'
-                ]);
-        }
-
-        if (auth()->user()->rol !== 'admin') {
-
-            Auth::logout();
-
-            $request->session()->invalidate();
-            $request->session()->regenerateToken();
-
-            return back()
-                ->withInput($request->only('email'))
-                ->withErrors([
-                    'email' => 'Esta cuenta no tiene permisos de administrador.'
                 ]);
         }
 
@@ -66,8 +52,7 @@ class AdminController extends Controller
     {
         Auth::logout();
 
-        $request->session()->invalidate();
-        $request->session()->regenerateToken();
+        $request->session()->regenerate(true);
 
         return redirect()->route('admin.login')
             ->with('mensaje', 'Sesión cerrada.');
@@ -451,9 +436,7 @@ class AdminController extends Controller
 
         Auth::logout();
 
-        $request->session()->invalidate();
-
-        $request->session()->regenerateToken();
+        $request->session()->regenerate(true);
 
         return redirect()->route('admin.login')
             ->with(

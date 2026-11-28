@@ -1,12 +1,11 @@
-
 @php
     $usuarioActual = session('usuario');
 
-    $autenticado = auth()->check() && is_array($usuarioActual);
+    $autenticado = is_array($usuarioActual);
 
-    $esArtesano = $autenticado && auth()->user()->rol === 'artesano';
+    $esArtesano = $autenticado && ($usuarioActual['rol'] ?? null) === 'artesano';
 
-    $esCliente = $autenticado && auth()->user()->rol === 'cliente';
+    $esCliente = $autenticado && ($usuarioActual['rol'] ?? null) === 'cliente';
 @endphp
 
 <header>
@@ -24,13 +23,9 @@
         </div>
 
         <form class="contenedor-busqueda" action="{{ route('busqueda') }}" method="GET" role="search">
-
-            <input class="search-box" type="search" name="q"
-                value="{{ request('q') }}"
-                placeholder="Buscar artesanías..."
-                aria-label="Buscar productos">
-
-            <button class="btn-buscar" type="submit" title="Buscar">
+            <input class="search-box" type="search" name="q" maxlength="120" value="{{ request('q') }}"
+                placeholder="Buscar artesanías..." aria-label="Buscar productos">
+            <button class="btn-buscar" type="submit" title="Buscar" aria-label="Buscar productos">
                 <i class="fas fa-search"></i>
             </button>
 
@@ -130,7 +125,7 @@
                     {{-- OPCIONES GENERALES --}}
 
                     <a href="{{ route('categorias') }}">
-                        Categorías
+                        Catálogo
                     </a>
 
                     <a href="{{ route('blog') }}">
@@ -163,7 +158,7 @@
 
                                 <i class="fa-solid {{ $esArtesano ? 'fa-palette' : 'fa-bag-shopping' }}"></i>
 
-                                {{ ucfirst(auth()->user()->rol) }}
+                                {{ $esArtesano ? 'Artesano' : 'Cliente' }}
 
                             </span>
 
@@ -223,4 +218,3 @@
 
     </nav>
 </header>
-

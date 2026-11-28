@@ -4,17 +4,19 @@ namespace Tests\Feature;
 
 use App\Models\Producto;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\SimulaCatalogoLocal;
 use Tests\TestCase;
 
 class BusquedaTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabase, SimulaCatalogoLocal;
 
     protected function setUp(): void
     {
         parent::setUp();
 
         $this->seed();
+        $this->simularCatalogoLocal();
     }
 
     public function test_la_busqueda_encuentra_productos_de_cualquier_categoria(): void
@@ -41,7 +43,7 @@ class BusquedaTest extends TestCase
     {
         $this->get('/buscar?q=zzzz')
             ->assertOk()
-            ->assertSee('No encontramos productos con el nombre');
+            ->assertSee('No encontramos productos para');
     }
 
     public function test_encuentra_tambien_en_singular_y_por_categoria(): void

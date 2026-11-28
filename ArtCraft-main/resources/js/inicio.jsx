@@ -18,6 +18,8 @@ const leerDatos = () => {
     };
 
     return {
+        catalogoDisponible: leer('catalogoDisponible', false),
+        productos: leer('productos', []),
         destacados: leer('destacados', []),
         categorias: leer('categorias', []),
         notificaciones: leer('notificaciones', 0),

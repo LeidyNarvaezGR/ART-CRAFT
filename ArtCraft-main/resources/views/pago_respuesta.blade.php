@@ -194,6 +194,8 @@
 
         <div class="acciones-pago">
 
+            <a href="{{ route('mis.ordenes') }}" class="btn-principal">Ver mis pedidos</a>
+
             <a href="{{ route('categorias') }}"
                class="btn-principal">
                 Seguir comprando

@@ -5,16 +5,14 @@ import Footer from './Footer';
 import { useCarrito } from '../hooks/useCarrito';
 import { useFiltroProductos } from '../hooks/useFiltroProductos';
 
-export default function App({ destacados, categorias, notificaciones, urls }) {
+export default function App({ productos, destacados, categorias, catalogoDisponible, notificaciones, urls }) {
     const carrito = useCarrito(urls.carritoAgregar);
-    const filtro = useFiltroProductos(destacados, categorias, urls.apiCatalogo);
+    const filtro = useFiltroProductos(productos, destacados, categorias);
 
     return (
         <>
             <Navbar
                 urls={urls}
-                busqueda={filtro.busqueda}
-                onBusqueda={filtro.setBusqueda}
                 totalCarrito={carrito.total}
                 totalNotificaciones={carrito.notificaciones ?? notificaciones}
             />
@@ -26,12 +24,12 @@ export default function App({ destacados, categorias, notificaciones, urls }) {
                     productos={filtro.visibles}
                     opciones={filtro.opciones}
                     categoria={filtro.categoria}
+                    seleccion={filtro.seleccion}
                     onCategoria={filtro.setCategoria}
                     onLimpiar={filtro.limpiar}
                     hayFiltros={filtro.hayFiltros}
-                    total={filtro.total}
-                    esCategoria={filtro.esCategoria}
-                    cargando={filtro.cargando}
+                    modo={filtro.modo}
+                    catalogoDisponible={catalogoDisponible}
                     carrito={carrito}
                     urls={urls}
                 />
