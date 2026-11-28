@@ -43,16 +43,19 @@
         @forelse ($productos as $producto)
             <div class="fila-admin">
                 <span class="celda-producto">
-                    <img src="{{ $producto->imagen_url }}" alt="{{ $producto->nombre }}">
+                    <img src="{{ $producto->imagen_url ?? $producto->imagen ?? $producto->foto ?? '' }}"
+     alt="{{ $producto->nombre }}">
                     <b>{{ $producto->nombre }}</b>
                 </span>
 
                 <span class="celda-categoria">{{ $producto->categoria }}</span>
 
-                <span class="celda-precio">{{ $producto->precio_formateado }}</span>
+                <span class="celda-precio">
+    ${{ number_format($producto->precio ?? 0, 0, ',', '.') }}
+</span>
 
                 <span class="celda-accion">
-                    <form action="{{ route('admin.eliminar', $producto) }}" method="POST" data-turbo="false"
+                   <form action="{{ route('admin.eliminar', $producto->id) }}" method="POST" data-turbo="false"
                         onsubmit="return confirm('¿Eliminar \"{{ $producto->nombre }}\" del catálogo?');">
                         @csrf
                         @method('DELETE')

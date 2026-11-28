@@ -2,22 +2,23 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Producto;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Pagination\LengthAwarePaginator;
 
 class AdminController extends Controller
 {
-   public function login(): View|RedirectResponse
-{
-    if (Auth::check() && Auth::user()->rol === 'admin') {
-        return redirect()->route('admin.dashboard');
-    }
+    public function login(): View|RedirectResponse
+    {
+        if (Auth::check() && Auth::user()->rol === 'admin') {
+            return redirect()->route('admin.dashboard');
+        }
 
-    return view('admin.login');
-}
+        return view('admin.login');
+    }
 
     public function ingresar(Request $request): RedirectResponse
     {
@@ -26,10 +27,12 @@ class AdminController extends Controller
             'password' => 'required|string',
         ]);
 
-        if (! Auth::attempt($credenciales, $request->boolean('recordarme'))) {
+        if (!Auth::attempt($credenciales, $request->boolean('recordarme'))) {
             return back()
                 ->withInput($request->only('email'))
-                ->withErrors(['email' => 'Credenciales incorrectas o sin permisos de administrador.']);
+                ->withErrors([
+                    'email' => 'Credenciales incorrectas o sin permisos de administrador.'
+                ]);
         }
 
         if (auth()->user()->rol !== 'admin') {
@@ -39,13 +42,15 @@ class AdminController extends Controller
 
             return back()
                 ->withInput($request->only('email'))
-                ->withErrors(['email' => 'Esta cuenta no tiene permisos de administrador.']);
+                ->withErrors([
+                    'email' => 'Esta cuenta no tiene permisos de administrador.'
+                ]);
         }
 
         $request->session()->regenerate();
 
         return redirect()->route('admin.dashboard')
-    ->with('mensaje', 'Bienvenido al panel de administración.');
+            ->with('mensaje', 'Bienvenido al panel de administración.');
     }
 
     public function salir(Request $request): RedirectResponse
@@ -54,22 +59,44 @@ class AdminController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect()->route('admin.login')->with('mensaje', 'Sesión cerrada.');
+        return redirect()->route('admin.login')
+            ->with('mensaje', 'Sesión cerrada.');
     }
 
     public function productos(): View
     {
+        $respuesta = Http::timeout(10)->get(
+            config('services.artcraft_api.url') . '/catalogo'
+        );
+
+        $respuesta->throw();
+
+        $lista = collect($respuesta->json())
+            ->map(fn ($producto) => (object) $producto)
+            ->sortByDesc('id')
+            ->values();
+
+        $pagina = LengthAwarePaginator::resolveCurrentPage();
+        $porPagina = 10;
+
+        $productos = new LengthAwarePaginator(
+            $lista->forPage($pagina, $porPagina)->values(),
+            $lista->count(),
+            $porPagina,
+            $pagina,
+            ['path' => request()->url()]
+        );
+
         return view('admin.productos', [
-            'productos' => Producto::orderByDesc('id')->paginate(10),
-            'total' => Producto::count(),
+            'productos' => $productos,
+            'total' => $lista->count(),
         ]);
     }
 
-    public function eliminar(Producto $producto): RedirectResponse
+    public function eliminar($producto): RedirectResponse
     {
-        $nombre = $producto->nombre;
-        $producto->delete();
-
-        return back()->with('mensaje', "Producto \"{$nombre}\" eliminado.");
+        return back()->withErrors([
+            'producto' => 'La eliminación desde el backend aún no está configurada.'
+        ]);
     }
 }

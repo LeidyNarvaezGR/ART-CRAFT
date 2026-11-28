@@ -41,7 +41,7 @@
             <button type="submit" class="btn-admin">Ingresar al panel</button>
         </form>
 
-        <p class="demo-admin"><i class="fa-solid fa-key"></i> Demo: admin@artcraft.com / admin12345</p>
+       
     </section>
 </main>
 @endsection
