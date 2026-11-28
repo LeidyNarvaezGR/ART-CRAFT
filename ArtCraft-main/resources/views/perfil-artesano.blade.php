@@ -54,14 +54,17 @@
                 <img src="{{ asset('imagenes/Mochila.jpg') }}" alt="Mochila">
                 <figcaption>Mochila wayuu</figcaption>
             </figure>
+
             <figure>
-                <img src="{{ asset('imagenes/platos.jpg') }}" alt="Platos de cerámica">
+                <img src="{{ asset('imagenes/platos.jpg') }}" alt="Platos de ceramica">
                 <figcaption>Platos</figcaption>
             </figure>
+
             <figure>
                 <img src="{{ asset('imagenes/Jarron.jpg') }}" alt="Jarrón">
                 <figcaption>Jarrón</figcaption>
             </figure>
+
             <figure>
                 <img src="{{ asset('imagenes/Olla.jpg') }}" alt="Olla de barro">
                 <figcaption>Olla</figcaption>

@@ -65,6 +65,13 @@ Route::get('/miperfil', [PerfilController::class, 'cliente'])->name('mi-perfil')
 Route::get('/subirproducto', [ArtesanoController::class, 'subirProducto'])->name('subir-producto');
 Route::post('/subirproducto', [ArtesanoController::class, 'guardarProducto'])->name('guardar-producto');
 
+Route::post('/perfilartesano/actualizar', [ArtesanoController::class, 'actualizarPerfil'])->name('artesano.actualizar');
+Route::post('/perfilartesano/foto', [ArtesanoController::class, 'actualizarFoto'])->name('artesano.foto');
+Route::get('/misproductos', [ArtesanoController::class, 'misProductos'])->name('artesano.productos');
+Route::get('/misproductos/{id}/editar', [ArtesanoController::class, 'editarProducto'])->name('artesano.productos.editar');
+Route::put('/misproductos/{id}', [ArtesanoController::class, 'actualizarProducto'])->name('artesano.productos.actualizar');
+Route::delete('/misproductos/{id}', [ArtesanoController::class, 'eliminarProducto'])->name('artesano.productos.eliminar');
+
 Route::get('/bloghistoria', [ContenidoController::class, 'blog'])->name('blog');
 Route::get('/contacto', [ContenidoController::class, 'contacto'])->name('contacto');
 Route::post('/contacto', [ContenidoController::class, 'enviarMensaje'])->name('contacto.enviar');

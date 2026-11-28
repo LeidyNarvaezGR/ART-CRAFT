@@ -24,10 +24,6 @@ class Orden extends Model
         'total',
         'moneda',
         'estado',
-        'wompi_transaction_id',
-        'wompi_status',
-        'metodo_pago',
-        'respuesta_wompi',
     ];
 
     protected function casts(): array
