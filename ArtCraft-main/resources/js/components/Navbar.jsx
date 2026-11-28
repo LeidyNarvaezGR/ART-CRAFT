@@ -2,16 +2,15 @@ import { useState } from 'react';
 
 const ENLACES_MENU = [
     ['Subir producto', 'subirProducto'],
-    ['Perfil del artesano', 'perfil'],
     ['Blog/Historias', 'blog'],
     ['Contacto y soporte', 'contacto'],
     ['Nosotros', 'nosotros'],
-    ['Categoría', 'categorias'],
+    ['Catálogo', 'categorias'],
 ];
 
 const tokenCsrf = () => document.querySelector('meta[name="csrf-token"]')?.content || '';
 
-export default function Navbar({ urls, busqueda, onBusqueda, totalCarrito, totalNotificaciones = 0 }) {
+export default function Navbar({ urls, totalCarrito, totalNotificaciones = 0 }) {
     const [menuAbierto, setMenuAbierto] = useState(false);
 
     const esArtesano = urls.rol === 'artesano';
@@ -19,17 +18,6 @@ export default function Navbar({ urls, busqueda, onBusqueda, totalCarrito, total
     const perfilTitulo = esArtesano ? 'Perfil del artesano' : 'Mi perfil';
 
     const cerrarMenu = () => setMenuAbierto(false);
-
-    /** La lupa lleva al catalogo con lo que se escribio en el buscador. */
-    const buscarEnCatalogo = () => {
-        const destino = `${urls.busqueda}?q=${encodeURIComponent(busqueda.trim())}`;
-
-        if (window.Turbo) {
-            window.Turbo.visit(destino);
-        } else {
-            window.location.href = destino;
-        }
-    };
 
     return (
         <header>
@@ -48,28 +36,24 @@ export default function Navbar({ urls, busqueda, onBusqueda, totalCarrito, total
                     </a>
                 </div>
 
-                <div className="contenedor-busqueda">
+                <form className="contenedor-busqueda" action={urls.busqueda} method="get" role="search">
                     <input
                         className="search-box"
                         type="search"
-                        value={busqueda}
-                        onChange={(evento) => onBusqueda(evento.target.value)}
-                        onKeyDown={(evento) => {
-                            if (evento.key === 'Enter') buscarEnCatalogo();
-                        }}
+                        name="q"
+                        maxLength={120}
                         placeholder="Buscar artesanías..."
                         aria-label="Buscar productos"
                     />
                     <button
-                        type="button"
+                        type="submit"
                         className="btn-buscar"
                         title="Buscar en el catálogo"
                         aria-label="Buscar productos en el catálogo"
-                        onClick={buscarEnCatalogo}
                     >
                         <i className="fas fa-search"></i>
                     </button>
-                </div>
+                </form>
 
                 <div className="nav-icons">
                     {urls.autenticado ? (
@@ -109,7 +93,7 @@ export default function Navbar({ urls, busqueda, onBusqueda, totalCarrito, total
                         </button>
 
                         <div className="menu-lateral">
-                            {ENLACES_MENU.map(([texto, clave]) => (
+                            {ENLACES_MENU.filter(([, clave]) => clave !== 'subirProducto' || esArtesano).map(([texto, clave]) => (
                                 <a key={clave} href={urls[clave]} onClick={cerrarMenu}>
                                     {texto}
                                 </a>

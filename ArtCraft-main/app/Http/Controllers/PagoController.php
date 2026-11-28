@@ -2,40 +2,36 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Orden;
+use App\Services\CarritoWeb;
+use App\Services\ClienteSesion;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 
 class PagoController extends Controller
 {
-    private const ENVIO = 10000;
+    public function __construct(private CarritoWeb $carrito, private ClienteSesion $clientes)
+    {
+    }
 
     private function apiUrl(): string
     {
         return rtrim(
-            config('services.artcraft_api.url', 'http://127.0.0.1:8001/api'),
+            config('services.artcraft_api.url'),
             '/'
         );
     }
 
-    private function productosCarrito(Request $request): array
+    private function productosCarrito(array $carrito): array
     {
-        $carrito = $request->session()->get('carrito', []);
 
         $items = [];
 
         foreach ($carrito as $id => $cantidad) {
-            if (
-                ! filter_var($id, FILTER_VALIDATE_INT) ||
-                ! is_numeric($cantidad) ||
-                (int) $cantidad < 1 ||
-                (int) $cantidad > 99
-            ) {
-                continue;
-            }
-
             $items[] = [
                 'id' => (int) $id,
                 'cantidad' => (int) $cantidad,
@@ -47,7 +43,22 @@ class PagoController extends Controller
 
     public function index(Request $request): View|RedirectResponse
     {
-        if (! $request->session()->has('usuario')) {
+        $items = $this->carrito->items($request);
+
+        if ($items === []) {
+            return redirect()
+                ->route('carrito')
+                ->with('mensaje', 'Tu carrito está vacío.');
+        }
+
+        $cliente = $this->clientes->usuario($request);
+
+        if (! $cliente) {
+            if ($request->session()->has('usuario')) {
+                return redirect()->route('cliente.acceso')
+                    ->with('mensaje', 'Inicia sesión como cliente para continuar.');
+            }
+
             return redirect()
                 ->route('carrito')
                 ->with('abrir_acceso', true)
@@ -55,78 +66,16 @@ class PagoController extends Controller
                 ->with('mensaje', 'Inicia sesión para continuar.');
         }
 
-        $items = $this->productosCarrito($request);
+        $resumen = $this->carrito->resumen($items);
 
-        if (empty($items)) {
-            return redirect()
-                ->route('carrito')
-                ->with('mensaje', 'Tu carrito está vacío.');
+        if (! $resumen['catalogoDisponible'] || $resumen['noDisponibles']) {
+            return redirect()->route('carrito')
+                ->withErrors(['carrito' => 'Revisa la disponibilidad de tus productos antes de continuar.']);
         }
 
-        try {
-            $respuesta = Http::timeout(10)
-                ->acceptJson()
-                ->get($this->apiUrl() . '/catalogo');
+        $request->session()->put('resumen_checkout', $this->firmaResumen($resumen));
 
-            if (! $respuesta->successful()) {
-                throw new \RuntimeException('Error al consultar productos.');
-            }
-
-            $catalogo = $respuesta->json();
-
-            // Se ajustará según la estructura JSON real del catálogo.
-            $productos = $catalogo['data']
-                ?? $catalogo['productos']
-                ?? $catalogo;
-
-            if (! is_array($productos)) {
-                throw new \RuntimeException('Formato de catálogo inválido.');
-            }
-
-            $productos = collect($productos)->keyBy('id');
-
-            $filas = [];
-            $subtotal = 0;
-            $unidades = 0;
-
-            foreach ($items as $item) {
-                $producto = $productos->get($item['id']);
-
-                if (! $producto) {
-                    throw new \RuntimeException(
-                        'Uno de los productos ya no está disponible.'
-                    );
-                }
-
-                $producto = (object) $producto;
-                $cantidad = $item['cantidad'];
-                $precio = (int) $producto->precio;
-                $totalProducto = $precio * $cantidad;
-
-                $filas[] = [
-                    'producto' => $producto,
-                    'cantidad' => $cantidad,
-                    'total' => $totalProducto,
-                ];
-
-                $subtotal += $totalProducto;
-                $unidades += $cantidad;
-            }
-
-            return view('pagar', [
-                'filas' => $filas,
-                'subtotal' => $subtotal,
-                'envio' => self::ENVIO,
-                'total' => $subtotal + self::ENVIO,
-                'unidades' => $unidades,
-            ]);
-        } catch (\Throwable $e) {
-            report($e);
-
-            return redirect()
-                ->route('carrito')
-                ->with('mensaje', 'No se pudo cargar el catálogo.');
-        }
+        return view('pagar', $resumen + ['cliente' => $cliente]);
     }
 
     public function crear(Request $request): JsonResponse
@@ -138,7 +87,9 @@ class PagoController extends Controller
             ], 403);
         }
 
-        if (! $request->session()->has('usuario')) {
+        $cliente = $this->clientes->usuario($request);
+
+        if (! $cliente) {
             return response()->json([
                 'ok' => false,
                 'error' => 'Debes iniciar sesión.',
@@ -154,24 +105,53 @@ class PagoController extends Controller
             'metodo_pago' => 'required|in:tarjeta,nequi,pse',
         ]);
 
-        $items = $this->productosCarrito($request);
-        // Generar un identificador único para esta compra.
-        $intentoCompra = $request->session()->get('intento_compra');
+        $carrito = $this->carrito->items($request);
+        $items = $this->productosCarrito($carrito);
 
-        if (! $intentoCompra) {
-            $intentoCompra = (string) \Illuminate\Support\Str::uuid();
-
-            $request->session()->put(
-                'intento_compra',
-                $intentoCompra
-            );
-        }
-
-        if (empty($items)) {
+        if ($items === []) {
             return response()->json([
                 'ok' => false,
                 'error' => 'Tu carrito está vacío.',
             ], 422);
+        }
+
+        $resumen = $this->carrito->resumen($carrito);
+
+        if (! $resumen['catalogoDisponible'] || $resumen['noDisponibles']) {
+            return response()->json([
+                'ok' => false,
+                'error' => 'Revisa la disponibilidad de tus productos antes de continuar.',
+            ], 422);
+        }
+
+        $firma = $this->firmaResumen($resumen);
+
+        if ($request->session()->get('resumen_checkout') !== $firma) {
+            return response()->json([
+                'ok' => false,
+                'error' => 'El carrito cambió. Vuelve al carrito y revisa el total antes de continuar.',
+            ], 422);
+        }
+
+        $clave = config('services.artcraft_demo.key');
+
+        if (! is_string($clave) || trim($clave) === '') {
+            return response()->json([
+                'ok' => false,
+                'error' => 'El pago de prueba no está disponible en este momento.',
+            ], 500);
+        }
+
+        // Generar un identificador único para esta compra.
+        $intentoCompra = $request->session()->get('intento_compra');
+
+        if (! $intentoCompra || $request->session()->get('intento_compra_firma') !== $firma) {
+            $intentoCompra = (string) \Illuminate\Support\Str::uuid();
+
+            $request->session()->put([
+                'intento_compra' => $intentoCompra,
+                'intento_compra_firma' => $firma,
+            ]);
         }
 
         try {
@@ -200,15 +180,11 @@ class PagoController extends Controller
                 ], 502);
             }
 
-
-            // Confirmar el pago de prueba desde el servidor frontend.
-            $clave = config('services.artcraft_demo.key');
-
-            if (! is_string($clave) || $clave === '') {
+            if ((int) ($orden['total'] ?? -1) !== $resumen['total']) {
                 return response()->json([
                     'ok' => false,
-                    'error' => 'Falta configurar la clave de demostración.',
-                ], 500);
+                    'error' => 'El total del pedido cambió. Revisa el carrito antes de continuar.',
+                ], 422);
             }
 
             $confirmacion = Http::timeout(15)
@@ -233,8 +209,37 @@ class PagoController extends Controller
 
             $orden['estado_pago'] = 'aprobado';
 
+            DB::transaction(function () use ($orden, $cliente, $datos, $resumen) {
+                $pedido = Orden::firstOrCreate(
+                    ['referencia' => $orden['referencia'], 'usuario_id' => $cliente->getKey()],
+                    [
+                        'nombre_cliente' => $datos['nombre'],
+                        'email' => $datos['email'],
+                        'telefono' => $datos['telefono'],
+                        'direccion' => $datos['direccion'],
+                        'ciudad' => $datos['ciudad'],
+                        'subtotal' => $resumen['subtotal'],
+                        'envio' => $resumen['envio'],
+                        'total' => $resumen['total'],
+                        'moneda' => 'COP',
+                        'estado' => 'aprobado',
+                        'metodo_pago' => $datos['metodo_pago'],
+                    ],
+                );
+
+                if ($pedido->wasRecentlyCreated) {
+                    $pedido->items()->createMany(array_map(static fn ($fila) => [
+                        'nombre' => $fila['producto']->nombre,
+                        'precio' => $fila['producto']->precio,
+                        'cantidad' => $fila['cantidad'],
+                        'subtotal' => $fila['total'],
+                    ], $resumen['filas']));
+                }
+            });
+
+            $this->carrito->guardar($request, []);
             $request->session()->put('orden_reciente', $orden);
-            $request->session()->forget('intento_compra');
+            $request->session()->forget(['intento_compra', 'intento_compra_firma', 'resumen_checkout']);
 
             return response()->json([
                 'ok' => true,
@@ -257,8 +262,18 @@ class PagoController extends Controller
         }
     }
 
+    private function firmaResumen(array $resumen): string
+    {
+        $filas = array_map(static fn ($fila) => [
+            $fila['producto']->id, $fila['producto']->precio, $fila['cantidad'],
+        ], $resumen['filas']);
+
+        return hash('sha256', serialize([$filas, $resumen['envio']]));
+    }
+
     public function respuesta(Request $request, $orden): View
     {
+        abort_unless($this->clientes->usuario($request), 403);
         $reciente = $request->session()->get('orden_reciente');
 
         if (
@@ -280,5 +295,36 @@ class PagoController extends Controller
             'referencia' => $reciente['referencia'],
             'transactionId' => null,
         ]);
+    }
+
+    public function misOrdenes(Request $request): View
+    {
+        $cliente = $request->attributes->get('cliente');
+        $consulta = Orden::query()->where('usuario_id', $cliente->getKey());
+        $reciente = $request->session()->get('orden_reciente');
+
+        if (
+            ! is_array($reciente) ||
+            ($reciente['estado_pago'] ?? null) !== 'aprobado' ||
+            ! isset($reciente['orden_id'], $reciente['referencia'], $reciente['total']) ||
+            Orden::query()->where('referencia', $reciente['referencia'])->exists()
+        ) {
+            $reciente = null;
+        }
+
+        return view('mis_ordenes', [
+            'ordenes' => $consulta->latest('id')->paginate(15),
+            'reciente' => $reciente,
+        ]);
+    }
+
+    public function detalleOrden(Request $request, string $orden): View
+    {
+        $cliente = $request->attributes->get('cliente');
+        $pedido = Orden::query()->with('items')
+            ->where('usuario_id', $cliente->getKey())
+            ->findOrFail($orden);
+
+        return view('detalle-pedido', ['pedido' => $pedido]);
     }
 }

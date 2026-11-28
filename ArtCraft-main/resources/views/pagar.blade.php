@@ -31,6 +31,7 @@
                 <div class="campo">
                     <label for="pago-nombre">Nombre completo *</label>
                     <input id="pago-nombre" type="text"
+                           value="{{ $cliente->name }}"
                            placeholder="Nombre y apellidos"
                            autocomplete="name" required>
                 </div>
@@ -38,6 +39,7 @@
                 <div class="campo">
                     <label for="pago-email">Correo electrónico *</label>
                     <input id="pago-email" type="email"
+                           value="{{ $cliente->email }}"
                            placeholder="tuemail@ejemplo.com"
                            autocomplete="email" required>
                 </div>

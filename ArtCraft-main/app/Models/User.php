@@ -22,6 +22,7 @@ class User extends Authenticatable
         'descripcion',
         'telefono',
         'ubicacion',
+        'bloqueado',
     ];
 
     protected $hidden = [
@@ -34,7 +35,7 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'bloqueado' => 'boolean',
         ];
     }
-
 }

@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('titulo', $producto->nombre)
+@section('titulo', $producto?->nombre ?? 'Producto')
 
 @push('estilos')
 <link rel="stylesheet" data-turbo-track="dynamic" href="{{ asset('css/mostrar-producto.css') }}?v={{ filemtime(public_path('css/mostrar-producto.css')) }}">

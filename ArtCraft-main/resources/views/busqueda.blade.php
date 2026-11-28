@@ -11,9 +11,9 @@
     <div class="busqueda-cabecera">
         <h2>Buscar productos</h2>
 
-        @if (! empty($busqueda))
+        @if ($catalogoDisponible && $busqueda !== '')
             <p class="resultados-busqueda">{{ count($productos) }} {{ count($productos) === 1 ? 'producto' : 'productos' }} para “{{ $busqueda }}”.</p>
-        @else
+        @elseif ($catalogoDisponible)
             <p class="resultados-busqueda">Escribe en el buscador del encabezado para encontrar mochilas, bisutería, cerámica o máscaras.</p>
         @endif
     </div>

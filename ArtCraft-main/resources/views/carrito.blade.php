@@ -1,15 +1,24 @@
 @extends('layouts.app')
 
-@section('titulo', 'Carrito del artesano')
+@section('titulo', 'Carrito de compras')
 
 @push('estilos')
     <link rel="stylesheet" data-turbo-track="dynamic"
         href="{{ asset('css/carrito-artesano.css') }}?v={{ filemtime(public_path('css/carrito-artesano.css')) }}">
+<meta name="turbo-cache-control" content="no-cache">
 @endpush
 
 @section('contenido')
     @if (session('mensaje'))
         <p class="alerta alerta-exito">{{ session('mensaje') }}</p>
+    @endif
+
+    @if ($errors->any())
+        <ul class="errores" role="alert">
+            @foreach ($errors->all() as $error)
+                <li>{{ $error }}</li>
+            @endforeach
+        </ul>
     @endif
 
     <section class="principal">
@@ -22,7 +31,7 @@
                         {{ $unidades }} {{ $unidades === 1 ? 'producto' : 'productos' }}
                     </span>
 
-                    @if ($filas)
+                    @if ($unidades)
                         <form action="{{ route('carrito.vaciar') }}" method="POST">
                             @csrf
                             <button type="submit" class="btn-vaciar">
@@ -33,12 +42,16 @@
                 </div>
             </div>
 
-            @forelse ($filas as $fila)
+            @if (! $catalogoDisponible)
+                <p class="carrito-vacio" role="alert">El catálogo no está disponible. Los productos siguen en tu carrito.</p>
+            @endif
+
+            @foreach ($filas as $fila)
                 @php($producto = $fila['producto'])
                 <article class="producto">
                     <a class="marco-imagen" href="{{ $producto->url }}" title="Ver {{ $producto->nombre }}">
                         <img src="{{ $producto->imagen ?? '' }}" alt="{{ $producto->nombre }}" loading="lazy" width="120"
-                            height="120"> </a>
+                            height="120" data-imagen-alternativa="{{ asset('imagenes/sin-imagen.png') }}"> </a>
 
                     <div class="detalle">
                         <p class="chip-categoria">{{ $producto->categoria }}</p>
@@ -57,7 +70,7 @@
                                     <input type="hidden" name="producto_id" value="{{ $producto->id }}">
                                     <input type="hidden" name="cantidad" value="{{ max(1, $fila['cantidad'] - 1) }}">
                                     <button type="submit" class="stepper-btn" title="Quitar una unidad"
-                                        aria-label="Quitar una unidad">&minus;</button>
+                                        aria-label="Quitar una unidad" @disabled($fila['cantidad'] <= 1)>&minus;</button>
                                 </form>
 
                                 <span class="stepper-cantidad">{{ $fila['cantidad'] }}</span>
@@ -67,7 +80,7 @@
                                     <input type="hidden" name="producto_id" value="{{ $producto->id }}">
                                     <input type="hidden" name="cantidad" value="{{ $fila['cantidad'] + 1 }}">
                                     <button type="submit" class="stepper-btn" title="Agregar una unidad"
-                                        aria-label="Agregar una unidad">+</button>
+                                        aria-label="Agregar una unidad" @disabled($fila['cantidad'] >= \App\Services\CarritoSesion::MAXIMO)>+</button>
                                 </form>
                             </div>
 
@@ -88,19 +101,33 @@
                             {{ $fila['cantidad'] }} × ${{ number_format($producto->precio, 0, ',', '.') }} </span>
                     </div>
                 </article>
-            @empty
+            @endforeach
+
+            @foreach ($noDisponibles as $id => $cantidad)
+                <div class="carrito-vacio">
+                    <p>El producto #{{ $id }} ya no está disponible ({{ $cantidad }} unidades).</p>
+                    <form action="{{ route('carrito.quitar') }}" method="POST">
+                        @csrf
+                        <input type="hidden" name="producto_id" value="{{ $id }}">
+                        <button type="submit" class="eliminar">Quitar del carrito</button>
+                    </form>
+                </div>
+            @endforeach
+
+            @if (! $unidades)
                 <div class="carrito-vacio">
                     <i class="fa-solid fa-cart-shopping"></i>
                     <h3>Tu carrito está vacío</h3>
                     <p>Agrega productos desde el catálogo y aquí aparecerán organizados.</p>
                     <a href="{{ route('categorias') }}" class="pagar">Ver productos</a>
                 </div>
-            @endforelse
+            @endif
         </div>
 
         <aside class="resumen">
             <h2>Resumen del pedido</h2>
 
+            @if ($catalogoDisponible && ! $noDisponibles)
             <div class="fila">
                 <span>Productos ({{ $unidades }}):</span>
                 <span>$ {{ number_format($subtotal, 0, ',', '.') }}</span>
@@ -112,13 +139,17 @@
             </div>
 
             <div class="fila total-carrito">
-                <span>Total:</span>
+                <span>Total (COP):</span>
                 <span>$ {{ number_format($total, 0, ',', '.') }}</span>
             </div>
 
-            @if ($filas)
+            @else
+                <p>El total se mostrará cuando puedas consultar todos tus productos.</p>
+            @endif
+
+            @if ($filas && $catalogoDisponible && ! $noDisponibles)
                 <a href="{{ route('pagar') }}" class="pagar" data-requiere-acceso>
-                    <i class="fa-solid fa-credit-card"></i> Ir a pagar
+                    <i class="fa-solid fa-credit-card"></i> Continuar compra
                 </a>
 
                 <a href="{{ route('categorias') }}" class="seguir-comprando">Seguir comprando</a>
@@ -126,22 +157,4 @@
         </aside>
     </section>
 
-    <section class="inferior">
-        <div class="datos">
-            <h2>Datos del envío</h2>
-            <label for="envio-nombre">Nombre completo</label>
-            <input id="envio-nombre" type="text" placeholder="Nombre Completo">
-            <label for="envio-telefono">Teléfono</label>
-            <input id="envio-telefono" type="text" placeholder="Teléfono">
-            <label for="envio-direccion">Dirección</label>
-            <input id="envio-direccion" type="text" placeholder="Dirección">
-        </div>
-
-        <div class="pago">
-            <h2>Método de pago</h2>
-            <label><input type="radio" name="metodo"> Tarjeta de crédito/Débito</label>
-            <label><input type="radio" name="metodo"> Transferencia Bancaria</label>
-            <label><input type="radio" name="metodo"> Pago Contraentrega</label>
-        </div>
-    </section>
 @endsection

@@ -50,6 +50,22 @@
         caja.querySelectorAll('[data-tipo-acceso]').forEach((campo) => {
             campo.value = elegido;
         });
+
+        const esCliente = elegido === 'cliente';
+
+        caja.querySelectorAll('form[data-form-acceso]').forEach((formulario) => {
+            formulario.action = esCliente ? formulario.dataset.accionCliente : formulario.dataset.accionArtesano;
+        });
+
+        caja.querySelectorAll('[data-solo-cliente]').forEach((campo) => {
+            campo.hidden = !esCliente;
+            if (campo instanceof HTMLInputElement) {
+                campo.disabled = !esCliente;
+                campo.required = esCliente;
+            }
+        });
+
+        caja.querySelector('[data-aviso-artesano]').hidden = esCliente;
     }
 
     function abrir(modo = 'login', accion = null, rol = 'cliente') {
@@ -91,7 +107,7 @@
         }, 180);
     }
 
-    function continuar() {
+    function continuar(destino) {
         const accion = pendiente;
         const caja = elemento();
 
@@ -117,6 +133,11 @@
 
         if (accion?.tipo === 'link') {
             window.location.assign(accion.el.href);
+            return;
+        }
+
+        if (destino) {
+            window.location.assign(destino);
             return;
         }
 
@@ -226,15 +247,24 @@
                 body: new FormData(formulario),
             });
 
-            if (respuesta.ok) {
+            const datos = await respuesta.json().catch(() => ({}));
+
+            if (respuesta.ok && datos.ok) {
+                if (datos.csrf_token) {
+                    document.querySelector('meta[name="csrf-token"]')?.setAttribute('content', datos.csrf_token);
+                    document.querySelectorAll('input[name="_token"]').forEach((campo) => {
+                        campo.value = datos.csrf_token;
+                    });
+                    window.Turbo?.cache.clear();
+                }
                 autenticado = true;
                 document.body.dataset.autenticado = '1';
-                continuar();
+                continuar(datos.redirect);
                 return;
             }
 
-            const datos = await respuesta.json().catch(() => ({}));
             const mensaje = Object.values(datos.errors || {}).flat()[0]
+                || datos.message
                 || 'No pudimos continuar. Revisa los datos e inténtalo de nuevo.';
 
             if (error) {

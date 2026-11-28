@@ -3,54 +3,65 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Services\ClienteSesion;
+use App\Support\DatosCliente;
 use App\Support\Notificaciones;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
 {
-    public function acceso(): View
+    public function acceso(Request $request): View|RedirectResponse
     {
-        return view('acceso');
+        return $request->query('tipo') === 'artesano'
+            ? view('acceso')
+            : redirect()->route('cliente.acceso');
     }
 
-    public function registro(): View
+    public function registro(Request $request): View|RedirectResponse
     {
-        return view('registro');
+        return $request->query('tipo') === 'artesano'
+            ? view('registro')
+            : redirect()->route('cliente.registro');
     }
 
-    public function login(Request $request): RedirectResponse|JsonResponse
+    public function login(
+        Request $request,
+        ClienteAuthController $cliente,
+        ClienteSesion $sesion
+    ): RedirectResponse|JsonResponse
     {
-        $datos = $request->validate([
-            'usuario' => ['required', 'string'],
-            'password' => ['required', 'string'],
-            'tipo' => ['nullable', 'in:cliente,artesano'],
-        ]);
-
-        $usuario = User::where('email', $datos['usuario'])->first();
-
-        if (
-            !$usuario ||
-            !Hash::check($datos['password'], $usuario->password) ||
-            !in_array($usuario->rol, ['cliente', 'artesano'], true) ||
-            (isset($datos['tipo']) && $usuario->rol !== $datos['tipo'])
-        ) {
-            if ($request->expectsJson()) {
-                return response()->json([
-                    'ok' => false,
-                    'mensaje' => 'Credenciales incorrectas.',
-                ], 422);
-            }
-
-            return back()->withErrors([
-                'usuario' => 'Correo, contraseña o tipo de usuario incorrecto.',
-            ])->withInput($request->only('usuario', 'tipo'));
+        if ($request->input('tipo') !== 'artesano') {
+            return $cliente->login($request, $sesion);
         }
 
-        $request->session()->regenerate();
+        DatosCliente::normalizarCorreo($request, 'usuario');
+
+        $datos = $request->validate([
+            'usuario' => ['required', 'email', 'max:255'],
+            'password' => DatosCliente::reglasClaveActual(),
+        ]);
+
+        $guardia = $sesion->guardiaArtesano;
+
+        if (!$guardia->attempt([
+            'email' => $datos['usuario'],
+            'password' => $datos['password'],
+            'rol' => 'artesano',
+            'bloqueado' => false,
+        ])) {
+            throw ValidationException::withMessages([
+                'usuario' => 'El correo o la contraseña son incorrectos, o la cuenta no está disponible.',
+            ]);
+        }
+
+        $usuario = $guardia->user();
+
+        $sesion->cambiarAArtesano($request);
 
         $request->session()->put('usuario', [
             'id' => $usuario->id,
@@ -67,42 +78,56 @@ class AuthController extends Controller
             route('inicio')
         );
 
-        $destino = $usuario->rol === 'artesano'
-            ? route('perfil-artesano')
-            : route('inicio');
-
         if ($request->expectsJson()) {
             return response()->json([
                 'ok' => true,
                 'usuario' => $usuario->name,
                 'rol' => $usuario->rol,
-                'redirect' => $destino,
+                'redirect' => route('perfil-artesano'),
+                'csrf_token' => $request->session()->token(),
             ]);
         }
 
-        return redirect($destino)->with(
+        return redirect()->route('perfil-artesano')->with(
             'mensaje',
-            'Sesión iniciada correctamente.'
+            'Bienvenido artesano.'
         );
     }
 
-    public function registrar(Request $request): RedirectResponse|JsonResponse
+    public function registrar(
+        Request $request,
+        ClienteAuthController $cliente,
+        ClienteSesion $sesion
+    ): RedirectResponse|JsonResponse
     {
+        if ($request->input('tipo') !== 'artesano') {
+            return $cliente->registrar($request, $sesion);
+        }
+
+        DatosCliente::normalizarCorreo($request, 'email');
+
         $datos = $request->validate([
-            'nombre' => ['required', 'string', 'max:120'],
+            'nombre' => DatosCliente::reglasNombre(),
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
-            'password' => ['required', 'string', 'min:8'],
-            'tipo' => ['nullable', 'in:cliente,artesano'],
+            'password' => [...DatosCliente::reglasClaveActual(), 'min:8'],
         ]);
 
-        $rol = $datos['tipo'] ?? 'cliente';
+        try {
+            $usuario = User::create([
+                'name' => $datos['nombre'],
+                'email' => $datos['email'],
+                'password' => $datos['password'],
+                'rol' => 'artesano',
+            ]);
+        } catch (UniqueConstraintViolationException) {
+            throw ValidationException::withMessages([
+                'email' => 'Ese correo electrónico ya está registrado.',
+            ]);
+        }
 
-        $usuario = User::create([
-            'name' => $datos['nombre'],
-            'email' => $datos['email'],
-            'password' => Hash::make($datos['password']),
-            'rol' => $rol,
-        ]);
+        $sesion->guardiaArtesano->login($usuario);
+
+        $sesion->cambiarAArtesano($request);
 
         $request->session()->regenerate();
 
@@ -121,31 +146,39 @@ class AuthController extends Controller
             route('inicio')
         );
 
-        $destino = $usuario->rol === 'artesano'
-            ? route('perfil-artesano')
-            : route('inicio');
-
         if ($request->expectsJson()) {
             return response()->json([
                 'ok' => true,
                 'usuario' => $usuario->name,
                 'rol' => $usuario->rol,
-                'redirect' => $destino,
-            ]);
+                'redirect' => route('perfil-artesano'),
+                'csrf_token' => $request->session()->token(),
+            ], 201);
         }
 
-        return redirect($destino)->with(
+        return redirect()->route('perfil-artesano')->with(
             'mensaje',
-            'Cuenta creada correctamente.'
+            'Cuenta de artesano creada correctamente.'
         );
     }
 
-    public function salir(Request $request): RedirectResponse
+    public function salir(
+        Request $request,
+        ClienteAuthController $cliente,
+        ClienteSesion $sesion
+    ): RedirectResponse
     {
-        $request->session()->invalidate();
-        $request->session()->regenerateToken();
+        if ($request->session()->get('usuario.rol') !== 'artesano') {
+            return $cliente->salir($request, $sesion);
+        }
 
-        return redirect()->route('acceso')->with(
+        $sesion->guardiaArtesano->logoutCurrentDevice();
+
+        $sesion->cerrarProyeccionArtesano($request);
+
+        $request->session()->regenerate(true);
+
+        return redirect()->route('inicio')->with(
             'mensaje',
             'Sesión cerrada.'
         );

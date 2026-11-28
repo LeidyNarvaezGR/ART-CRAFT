@@ -11,6 +11,8 @@ class Orden extends Model
 {
     use HasFactory;
 
+    protected $table = 'ordenes';
+
     protected $fillable = [
         'usuario_id',
         'nombre_cliente',

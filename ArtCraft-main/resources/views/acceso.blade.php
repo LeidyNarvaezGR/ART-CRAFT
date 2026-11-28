@@ -30,11 +30,11 @@
             <label for="tipo">Ingresar como <span>*</span></label>
             <select id="tipo" name="tipo">
                 <option value="cliente">Cliente / Comprador</option>
-                <option value="artesano">Artesano / Creador</option>
+                <option value="artesano" @selected(old('tipo', request('tipo')) === 'artesano')>Artesano / Creador</option>
             </select>
 
-            <label for="usuario">Nombre de usuario o correo electrónico <span>*</span></label>
-            <input type="text" id="usuario" name="usuario" value="{{ old('usuario') }}">
+            <label for="usuario">Correo electrónico <span>*</span></label>
+            <input type="email" id="usuario" name="usuario" value="{{ old('usuario') }}" autocomplete="username" required>
 
             <label for="password">Contraseña <span>*</span></label>
             <div class="password-field">
@@ -66,7 +66,7 @@
             Simplemente completa los campos y te configuraremos una nueva cuenta.
             Sólo te pediremos los datos necesarios para que el proceso de compra sea más rápido y sencillo.
         </p>
-        <a href="{{ route('registro') }}" class="btn-registrarse">Registrarse</a>
+        <a href="{{ route('registro', ['tipo' => 'artesano']) }}" class="btn-registrarse">Registrarse</a>
     </section>
 
 </div>
