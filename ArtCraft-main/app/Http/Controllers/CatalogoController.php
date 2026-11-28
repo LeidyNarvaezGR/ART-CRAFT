@@ -2,170 +2,124 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Producto;
-use Illuminate\Contracts\View\View;
+use App\Services\CatalogoWeb;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 
 class CatalogoController extends Controller
 {
-    public function categorias(Request $request): View
+    public function __construct(private CatalogoWeb $catalogo)
     {
-        return view('categorias', [
-            'productos' => $this->productos('Mochilas', $request->q),
-            'categoriaActual' => 'Mochilas',
-            'busqueda' => $request->q,
-        ]);
     }
 
-    public function bisuteria(Request $request): View
+    public function categorias(Request $request): Response
     {
-        return view('bisuteria', [
-            'productos' => $this->productos('Bisutería', $request->q),
-            'categoriaActual' => 'Bisutería',
-            'busqueda' => $request->q,
-        ]);
+        return $this->listado($request, 'categorias');
     }
 
-    public function ceramica(Request $request): View
+    public function bisuteria(Request $request): Response
     {
-        return view('ceramica', [
-            'productos' => $this->productos('Cerámica', $request->q),
-            'categoriaActual' => 'Cerámica',
-            'busqueda' => $request->q,
-        ]);
+        return $this->listado($request, 'bisuteria', 'Bisutería');
     }
 
-    public function mascaras(Request $request): View
+    public function ceramica(Request $request): Response
     {
-        return view('mascaras', [
-            'productos' => $this->productos('Máscaras', $request->q),
-            'categoriaActual' => 'Máscaras',
-            'busqueda' => $request->q,
-        ]);
+        return $this->listado($request, 'ceramica', 'Cerámica');
     }
 
-    /** Busqueda general: revisa todas las categorias por nombre y descripcion. */
-    public function busqueda(Request $request): View
+    public function mascaras(Request $request): Response
     {
-        $texto = trim((string) $request->q);
-        $terminos = $this->terminos($texto);
-
-        $productos = Producto::orderBy('nombre')->get();
-
-        if ($terminos) {
-            $productos = $productos
-                ->filter(function (Producto $producto) use ($terminos) {
-                    $contenido = $this->normalizar($producto->nombre.' '.$producto->descripcion.' '.$producto->categoria);
-
-                    foreach ($terminos as $termino) {
-                        if (str_contains($contenido, $termino)) {
-                            return true;
-                        }
-                    }
-
-                    return false;
-                })
-                ->values();
-        }
-
-        return view('busqueda', [
-            'productos' => $productos,
-            'categoriaActual' => 'Todas',
-            'busqueda' => $texto,
-        ]);
+        return $this->listado($request, 'mascaras', 'Máscaras');
     }
 
-    /**
-     * Amplia la busqueda: "mochilas" tambien encuentra "Mochila ..." y la
-     * categoria "Mochilas", porque el usuario escribe en plural o sin tilde.
-     *
-     * @return list<string>
-     */
-    private function terminos(string $texto): array
+    public function busqueda(Request $request): Response
     {
-        if ($texto === '') {
-            return [];
-        }
-
-        $terminos = [$this->normalizar($texto)];
-
-        foreach (preg_split('/\s+/', $texto) as $palabra) {
-            $normal = $this->normalizar(trim($palabra));
-
-            if (mb_strlen($normal) > 3 && str_ends_with($normal, 'es')) {
-                $terminos[] = mb_substr($normal, 0, -2);
-                $terminos[] = mb_substr($normal, 0, -1);
-            } elseif (mb_strlen($normal) > 3 && str_ends_with($normal, 's')) {
-                $terminos[] = mb_substr($normal, 0, -1);
-            }
-        }
-
-        return array_values(array_unique(array_filter($terminos)));
+        return $this->listado($request, 'busqueda');
     }
 
-    /** Minusculas y sin tildes, para comparar "mascara" con "Máscara". */
-    private function normalizar(string $texto): string
+    public function mostrarProducto(string $producto): Response
     {
-        $texto = mb_strtolower(trim($texto));
-
-        $letras = [
-            'á' => 'a', 'à' => 'a', 'ä' => 'a', 'â' => 'a',
-            'é' => 'e', 'è' => 'e', 'ë' => 'e', 'ê' => 'e',
-            'í' => 'i', 'ì' => 'i', 'ï' => 'i', 'î' => 'i',
-            'ó' => 'o', 'ò' => 'o', 'ö' => 'o', 'ô' => 'o',
-            'ú' => 'u', 'ù' => 'u', 'ü' => 'u', 'û' => 'u',
-            'ñ' => 'n', 'ç' => 'c',
-        ];
-
-        return strtr($texto, $letras);
+        return $this->detalle($producto, 'mostrar-producto');
     }
 
-    public function mostrarProducto(Producto $producto): View
+    public function mostrarBisuteria(string $producto): Response
     {
-        return $this->detalle($producto, 'mostrar-producto', 'categorias');
+        return $this->detalle($producto, 'mostrar-bisuteria', 'Bisutería');
     }
 
-    public function mostrarBisuteria(Producto $producto): View
+    public function mostrarCeramica(string $producto): Response
     {
-        return $this->detalle($producto, 'mostrar-bisuteria', 'bisuteria');
+        return $this->detalle($producto, 'mostrar-ceramica', 'Cerámica');
     }
 
-    public function mostrarCeramica(Producto $producto): View
+    public function mostrarMascaras(string $producto): Response
     {
-        return $this->detalle($producto, 'mostrar-ceramica', 'ceramica');
+        return $this->detalle($producto, 'mostrar-mascaras', 'Máscaras');
     }
 
-    public function mostrarMascaras(Producto $producto): View
-    {
-        return $this->detalle($producto, 'mostrar-mascaras', 'mascaras');
-    }
-
-    /** Entra a /mostrarproducto sin id: manda al primer producto de la categoría. */
     public function mostrarProductoPorDefecto(Request $request): RedirectResponse
     {
-        $producto = Producto::deCategoria($request->route('categoria'))->first()
-            ?? Producto::query()->first();
+        $categoria = $request->route('categoria');
+        $datos = $this->catalogo->consultar();
+        $producto = $this->catalogo->productos($datos ?? [])->firstWhere('categoria', $categoria);
 
-        if (! $producto) {
-            return redirect()->route('categorias');
+        return redirect()->to($producto?->url ?? $this->catalogo->urlCategoria($categoria));
+    }
+
+    private function listado(Request $request, string $vista, ?string $categoriaFija = null): Response
+    {
+        $filtros = $request->validate([
+            'q' => ['nullable', 'string', 'max:120'],
+            'categoria' => ['nullable', 'string', 'max:100'],
+        ]);
+
+        $categoria = $categoriaFija ?? ($filtros['categoria'] ?? null);
+        $busqueda = trim($filtros['q'] ?? '');
+        $datos = $this->catalogo->consultar();
+        $productos = $this->catalogo->productos($datos ?? []);
+        $categorias = collect(array_keys(CatalogoWeb::RUTAS_CATEGORIA))
+            ->merge($productos->pluck('categoria'))->unique()->values();
+
+        $consulta = $busqueda === '' ? [] : ['q' => $busqueda];
+        $tabs = $categorias->mapWithKeys(fn (string $nombre) => [
+            $nombre => $vista === 'busqueda'
+                ? route('busqueda', ['categoria' => $nombre] + $consulta)
+                : $this->catalogo->urlCategoria($nombre, $consulta),
+        ]);
+
+        return response()->view($vista, [
+            'productos' => $this->catalogo->buscar(
+                $categoria === null ? $productos : $productos->whereStrict('categoria', $categoria),
+                $busqueda,
+            ),
+            'categoriaActual' => $categoria,
+            'busqueda' => $busqueda,
+            'tabs' => $tabs,
+            'urlTodas' => route($vista === 'busqueda' ? 'busqueda' : 'categorias', $consulta),
+            'catalogoDisponible' => $datos !== null,
+        ], $datos === null ? 503 : 200);
+    }
+
+    private function detalle(string $id, string $vista, ?string $categoria = null): Response
+    {
+        abort_unless(filter_var($id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]), 404);
+
+        $datos = $this->catalogo->consultar();
+
+        if ($datos === null) {
+            return response()->view($vista, [
+                'producto' => null,
+                'urlVolver' => route('categorias'),
+            ], 503);
         }
 
-        return redirect()->route($request->route('ruta'), $producto);
-    }
+        $producto = $this->catalogo->productos($datos)->firstWhere('id', (int) $id);
+        abort_unless($producto && ($categoria === null || $producto->categoria === $categoria), 404);
 
-    private function detalle(Producto $producto, string $vista, string $rutaVolver): View
-    {
-        return view($vista, [
+        return response()->view($vista, [
             'producto' => $producto,
-            'rutaVolver' => $rutaVolver,
+            'urlVolver' => $this->catalogo->urlCategoria($producto->categoria),
         ]);
-    }
-
-    private function productos(string $categoria, ?string $busqueda = null)
-    {
-        return Producto::deCategoria($categoria)
-            ->when($busqueda, fn ($query) => $query->where('nombre', 'like', '%'.$busqueda.'%'))
-            ->get();
     }
 }

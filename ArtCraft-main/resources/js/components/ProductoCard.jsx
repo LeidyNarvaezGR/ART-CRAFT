@@ -1,6 +1,6 @@
 import { precioFormato } from '../utils/formato';
 
-export default function ProductoCard({ producto, agregado, onAgregar, urlCarrito }) {
+export default function ProductoCard({ producto, ocupado, onAgregar, imagenAlternativa }) {
     return (
         <article className="producto">
             <a href={producto.url} className="marco-imagen" title={`Ver ${producto.nombre}`}>
@@ -8,6 +8,7 @@ export default function ProductoCard({ producto, agregado, onAgregar, urlCarrito
                     className="imagen-producto"
                     src={producto.imagen}
                     alt={producto.nombre}
+                    data-imagen-alternativa={imagenAlternativa}
                     loading="lazy"
                     width="500"
                     height="500"
@@ -23,17 +24,10 @@ export default function ProductoCard({ producto, agregado, onAgregar, urlCarrito
                     Ver más
                 </a>
 
-                {agregado ? (
-                    <a href={urlCarrito} className="boton-agregar activo">
-                        <i className="fa-solid fa-check"></i>
-                        Agregado
-                    </a>
-                ) : (
-                    <button type="button" className="boton-agregar" onClick={() => onAgregar(producto.id)}>
-                        <i className="fa-solid fa-cart-plus"></i>
-                        Agregar
-                    </button>
-                )}
+                <button type="button" className="boton-agregar" disabled={ocupado} onClick={() => onAgregar(producto.id)}>
+                    <i className="fa-solid fa-cart-plus"></i>
+                    Agregar
+                </button>
             </div>
         </article>
     );

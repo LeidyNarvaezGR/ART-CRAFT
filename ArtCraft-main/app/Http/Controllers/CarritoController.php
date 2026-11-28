@@ -2,104 +2,56 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\CarritoSesion;
+use App\Services\CarritoWeb;
 use App\Support\Notificaciones;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Http;
 
 class CarritoController extends Controller
 {
-    private const ENVIO = 10000;
-
-    private function apiUrl(): string
+    public function __construct(private CarritoWeb $carrito)
     {
-        return rtrim(
-            config('services.artcraft_api.url', 'http://127.0.0.1:8001/api'),
-            '/'
-        );
-    }
-
-    private function catalogo(): array
-    {
-        $respuesta = Http::timeout(10)
-            ->acceptJson()
-            ->get($this->apiUrl() . '/catalogo');
-
-        if (! $respuesta->successful()) {
-            throw new \RuntimeException('No se pudo consultar el catálogo.');
-        }
-
-        $datos = $respuesta->json();
-
-        $productos = $datos['data']
-            ?? $datos['productos']
-            ?? $datos;
-
-        if (! is_array($productos)) {
-            throw new \RuntimeException('El catálogo tiene un formato inválido.');
-        }
-
-        return collect($productos)->keyBy('id')->all();
-    }
-
-    private function buscarProducto(int $id): ?array
-    {
-        return $this->catalogo()[$id] ?? null;
-    }
-
-    private function items(Request $request): array
-    {
-        return $request->session()->get('carrito', []);
     }
 
     public function index(Request $request): View
     {
-        return view('carrito', $this->datos($request));
+        return view('carrito', $this->carrito->resumen($this->carrito->items($request)));
     }
 
     public function agregar(Request $request): RedirectResponse|JsonResponse
     {
         $datos = $request->validate([
             'producto_id' => ['required', 'integer', 'min:1'],
-            'cantidad' => ['nullable', 'integer', 'min:1', 'max:99'],
+            'cantidad' => ['sometimes', 'required', 'integer', 'min:1', 'max:'.CarritoSesion::MAXIMO],
         ]);
 
+        $items = $this->carrito->items($request);
         $id = (int) $datos['producto_id'];
-        $cantidad = (int) ($datos['cantidad'] ?? 1);
+        $cantidad = ($items[$id] ?? 0) + (int) ($datos['cantidad'] ?? 1);
 
-        try {
-            $producto = $this->buscarProducto($id);
-        } catch (\Throwable $e) {
-            report($e);
-
-            return $this->errorAgregar(
-                $request,
-                'No se pudo conectar con el catálogo.'
-            );
+        if ($cantidad > CarritoSesion::MAXIMO) {
+            return $this->error($request, 'El máximo es de 99 unidades por producto.');
         }
 
-        if (! $producto) {
-            return $this->errorAgregar(
-                $request,
-                'El producto no existe.'
-            );
+        $productos = $this->carrito->productos();
+
+        if ($productos === null) {
+            return $this->error($request, 'No pudimos consultar el catálogo. Inténtalo de nuevo.');
         }
 
-        $carrito = $this->items($request);
+        if (! $productos->has($id)) {
+            return $this->error($request, 'Este producto ya no está disponible.');
+        }
 
-        $carrito[$id] = min(
-            99,
-            ($carrito[$id] ?? 0) + $cantidad
-        );
-
-        $request->session()->put('carrito', $carrito);
-
+        $items[$id] = $cantidad;
+        $this->carrito->guardar($request, $items);
         Notificaciones::registrar(
             'carrito',
             'Producto agregado al carrito',
-            '"' . $producto['nombre'] . '" ya está en tu carrito.',
+            $productos->get($id)->nombre.' ya está en tu carrito.',
             route('carrito')
         );
 
@@ -107,158 +59,64 @@ class CarritoController extends Controller
             return response()->json([
                 'ok' => true,
                 'pendientes' => Notificaciones::pendientes(),
-                'total_carrito' => array_sum($carrito),
+                'total_carrito' => array_sum($items),
             ]);
         }
 
-        if ($request->input('ir_a') === 'pagar') {
-            return redirect()
-                ->route('pagar')
-                ->with('mensaje', 'Producto agregado. Revisa tu pedido antes de pagar.');
-        }
-
-        return back()->with('mensaje', 'Producto agregado al carrito.');
+        return ($request->input('ir_a') === 'pagar' ? redirect()->route('pagar') : back())
+            ->with('mensaje', 'Producto agregado al carrito.');
     }
 
-    private function errorAgregar(
-        Request $request,
-        string $mensaje
-    ): RedirectResponse|JsonResponse {
-        if ($request->expectsJson()) {
-            return response()->json([
-                'ok' => false,
-                'error' => $mensaje,
-            ], 422);
-        }
-
-        return back()->with('mensaje', $mensaje);
-    }
-
-    public function actualizar(Request $request): RedirectResponse
+    public function actualizar(Request $request): RedirectResponse|JsonResponse
     {
         $datos = $request->validate([
             'producto_id' => ['required', 'integer', 'min:1'],
-            'cantidad' => ['required', 'integer', 'min:0', 'max:99'],
+            'cantidad' => ['required', 'integer', 'min:1', 'max:'.CarritoSesion::MAXIMO],
         ]);
 
+        $items = $this->carrito->items($request);
         $id = (int) $datos['producto_id'];
-        $cantidad = (int) $datos['cantidad'];
 
-        $carrito = $this->items($request);
-
-        if ($cantidad === 0) {
-            unset($carrito[$id]);
-        } elseif (isset($carrito[$id])) {
-            $carrito[$id] = $cantidad;
+        if (! isset($items[$id])) {
+            return back()->withErrors(['carrito' => 'El producto no está en tu carrito.']);
         }
 
-        $request->session()->put('carrito', $carrito);
+        $productos = $this->carrito->productos();
 
-        return back()->with(
-            'mensaje',
-            $cantidad === 0
-                ? 'Producto eliminado del carrito.'
-                : 'Cantidad actualizada.'
-        );
+        if ($productos === null || ! $productos->has($id)) {
+            return $this->error($request, $productos === null
+                ? 'No pudimos consultar el catálogo. Inténtalo de nuevo.'
+                : 'Este producto ya no está disponible. Puedes quitarlo del carrito.');
+        }
+
+        $items[$id] = (int) $datos['cantidad'];
+        $this->carrito->guardar($request, $items);
+
+        return back()->with('mensaje', 'Cantidad actualizada.');
     }
 
     public function quitar(Request $request): RedirectResponse
     {
-        $datos = $request->validate([
-            'producto_id' => ['required', 'integer', 'min:1'],
-        ]);
-
-        $carrito = $this->items($request);
-
-        unset($carrito[(int) $datos['producto_id']]);
-
-        $request->session()->put('carrito', $carrito);
+        $datos = $request->validate(['producto_id' => ['required', 'integer', 'min:1']]);
+        $items = $this->carrito->items($request);
+        unset($items[$datos['producto_id']]);
+        $this->carrito->guardar($request, $items);
 
         return back()->with('mensaje', 'Producto eliminado del carrito.');
     }
 
     public function vaciar(Request $request): RedirectResponse
     {
-        $request->session()->forget('carrito');
+        $this->carrito->items($request);
+        $this->carrito->guardar($request, []);
 
         return back()->with('mensaje', 'Carrito vaciado.');
     }
 
-    public function pagar(Request $request): View|RedirectResponse
+    private function error(Request $request, string $mensaje): RedirectResponse|JsonResponse
     {
-        if (! $request->session()->has('usuario')) {
-            return redirect()
-                ->route('carrito')
-                ->with('abrir_acceso', true)
-                ->with('destino_acceso', route('pagar'))
-                ->with('mensaje', 'Inicia sesión para continuar.');
-        }
-
-        return redirect()->route('pagar');
-    }
-
-    private function datos(Request $request): array
-    {
-        $items = $this->items($request);
-
-        if (empty($items)) {
-            return [
-                'filas' => [],
-                'subtotal' => 0,
-                'envio' => 0,
-                'total' => 0,
-                'unidades' => 0,
-            ];
-        }
-
-        try {
-            $productos = $this->catalogo();
-        } catch (\Throwable $e) {
-            report($e);
-
-            return [
-                'filas' => [],
-                'subtotal' => 0,
-                'envio' => 0,
-                'total' => 0,
-                'unidades' => 0,
-            ];
-        }
-
-        $filas = [];
-        $subtotal = 0;
-        $unidades = 0;
-
-        foreach ($items as $id => $cantidad) {
-            $producto = $productos[$id] ?? null;
-
-            if (! $producto) {
-                continue;
-            }
-
-            $producto = (object) $producto;
-
-            $cantidad = (int) $cantidad;
-            $totalProducto = (int) $producto->precio * $cantidad;
-
-            $filas[] = [
-                'producto' => $producto,
-                'cantidad' => $cantidad,
-                'total' => $totalProducto,
-            ];
-
-            $subtotal += $totalProducto;
-            $unidades += $cantidad;
-        }
-
-        $envio = empty($filas) ? 0 : self::ENVIO;
-
-        return [
-            'filas' => $filas,
-            'subtotal' => $subtotal,
-            'envio' => $envio,
-            'total' => $subtotal + $envio,
-            'unidades' => $unidades,
-        ];
+        return $request->expectsJson()
+            ? response()->json(['ok' => false, 'error' => $mensaje], 422)
+            : back()->withErrors(['carrito' => $mensaje]);
     }
 }

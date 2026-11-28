@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\ClienteSesion;
 use App\Support\Notificaciones;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
@@ -10,18 +11,26 @@ use Illuminate\Http\Request;
 
 class AuthController extends Controller
 {
-    public function acceso(): View
+    public function acceso(Request $request): View|RedirectResponse
     {
-        return view('acceso');
+        return $request->query('tipo') === 'artesano'
+            ? view('acceso')
+            : redirect()->route('cliente.acceso');
     }
 
-    public function registro(): View
+    public function registro(Request $request): View|RedirectResponse
     {
-        return view('registro');
+        return $request->query('tipo') === 'artesano'
+            ? view('registro')
+            : redirect()->route('cliente.registro');
     }
 
-    public function login(Request $request): RedirectResponse|JsonResponse
+    public function login(Request $request, ClienteAuthController $cliente, ClienteSesion $sesion): RedirectResponse|JsonResponse
     {
+        if ($request->input('tipo') !== 'artesano') {
+            return $cliente->login($request, $sesion);
+        }
+
         $datos = $request->validate([
             'usuario' => ['required', 'string'],
             'password' => ['required', 'string'],
@@ -33,6 +42,7 @@ class AuthController extends Controller
         $email = filter_var($usuario, FILTER_VALIDATE_EMAIL) ? $usuario : null;
         $nombre = $email ? ucfirst(strstr($usuario, '@', true)) : $usuario;
 
+        $sesion->cambiarAArtesano($request);
         $request->session()->put('usuario', [
             'nombre' => $nombre,
             'email' => $email,
@@ -57,8 +67,12 @@ class AuthController extends Controller
         return back()->with('mensaje', 'Sesión iniciada correctamente (demo).');
     }
 
-    public function registrar(Request $request): RedirectResponse|JsonResponse
+    public function registrar(Request $request, ClienteAuthController $cliente, ClienteSesion $sesion): RedirectResponse|JsonResponse
     {
+        if ($request->input('tipo') !== 'artesano') {
+            return $cliente->registrar($request, $sesion);
+        }
+
         $datos = $request->validate([
             'nombre' => ['required', 'string', 'max:120'],
             'email' => ['required', 'email'],
@@ -68,6 +82,7 @@ class AuthController extends Controller
 
         $rol = $datos['tipo'] ?? 'cliente';
 
+        $sesion->cambiarAArtesano($request);
         $request->session()->put('usuario', [
             'nombre' => $datos['nombre'],
             'email' => $datos['email'],
@@ -92,9 +107,18 @@ class AuthController extends Controller
         return back()->with('mensaje', 'Cuenta creada correctamente (demo).');
     }
 
-    public function salir(Request $request): RedirectResponse
+    public function salir(Request $request, ClienteAuthController $cliente, ClienteSesion $sesion): RedirectResponse
     {
-        $request->session()->forget('usuario');
+        if ($request->session()->get('usuario.rol') !== 'artesano') {
+            return $cliente->salir($request, $sesion);
+        }
+
+        $request->session()->forget(['usuario', 'artesano_sesion_anterior']);
+
+        if ($usuario = $sesion->usuario($request)) {
+            Notificaciones::limpiar();
+            $sesion->actualizar($request, $usuario);
+        }
 
         return back()->with('mensaje', 'Sesión cerrada.');
     }

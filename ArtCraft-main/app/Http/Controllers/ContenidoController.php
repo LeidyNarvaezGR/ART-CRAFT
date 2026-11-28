@@ -2,13 +2,22 @@
 
 namespace App\Http\Controllers;
 
-use App\Support\Notificaciones;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class ContenidoController extends Controller
 {
+    private const CORREO_SOPORTE = 'artcraft@gmail.com';
+
+    private const TEMAS_CONTACTO = [
+        'producto' => 'Consulta sobre un producto',
+        'pedido' => 'Ayuda con un pedido',
+        'cuenta' => 'Acceso a mi cuenta',
+        'otro' => 'Otro tema',
+    ];
+
     public function blog(): View
     {
         return view('blog');
@@ -16,7 +25,10 @@ class ContenidoController extends Controller
 
     public function contacto(): View
     {
-        return view('contacto');
+        return view('contacto', [
+            'correoSoporte' => self::CORREO_SOPORTE,
+            'temasContacto' => self::TEMAS_CONTACTO,
+        ]);
     }
 
     public function sobreNosotros(): View
@@ -26,19 +38,22 @@ class ContenidoController extends Controller
 
     public function enviarMensaje(Request $request): RedirectResponse
     {
-        $request->validate([
+        $datos = $request->validate([
             'nombre' => 'required|string|max:120',
-            'email' => 'required|email',
-            'mensaje' => 'required|string',
+            'email' => 'required|email|max:255',
+            'tema' => ['nullable', 'string', Rule::in(array_keys(self::TEMAS_CONTACTO))],
+            'mensaje' => 'required|string|max:1000',
         ]);
 
-        Notificaciones::registrar(
-            'mensaje',
-            'Mensaje enviado',
-            'Recibimos tu mensaje. Te responderemos a '.$request->input('email').'.',
-            route('contacto')
-        );
+        $tema = self::TEMAS_CONTACTO[$datos['tema'] ?? 'otro'];
+        $cuerpo = "Nombre: {$datos['nombre']}\r\nCorreo de respuesta: {$datos['email']}\r\n\r\n{$datos['mensaje']}";
+        $borrador = 'mailto:'.self::CORREO_SOPORTE.'?'.http_build_query([
+            'subject' => 'ART-CRAFT · '.$tema,
+            'body' => $cuerpo,
+        ], '', '&', PHP_QUERY_RFC3986);
 
-        return back()->with('mensaje', 'Mensaje enviado (demo). Gracias por escribirnos.');
+        return redirect()->route('contacto')
+            ->withInput($datos)
+            ->with('borrador_contacto', $borrador);
     }
 }

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\ActualizarSesionCliente;
 use App\Http\Middleware\EnsureAdmin;
 use App\Http\Middleware\VerifyCsrfToken;
 use Illuminate\Foundation\Application;
@@ -14,6 +15,8 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->web(append: [ActualizarSesionCliente::class]);
+
         $middleware->alias([
             'auth.admin' => EnsureAdmin::class,
             BaseVerifyCsrfToken::class => VerifyCsrfToken::class,

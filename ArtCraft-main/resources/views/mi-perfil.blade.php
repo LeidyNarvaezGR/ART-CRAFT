@@ -3,151 +3,123 @@
 @section('titulo', 'Mi perfil')
 
 @push('estilos')
+<meta name="turbo-cache-control" content="no-cache">
 <link rel="stylesheet" data-turbo-track="dynamic" href="{{ asset('css/mi-perfil.css') }}?v={{ filemtime(public_path('css/mi-perfil.css')) }}">
 @endpush
 
 @section('contenido')
-<section class="perfil-hero">
-    <div class="perfil-hero__contenido">
-        <div class="perfil-hero__avatar" aria-hidden="true">{{ $inicial }}</div>
+<main class="perfil-contenido perfil-cuenta">
+    @include('cliente.mensajes')
 
-        <div class="perfil-hero__texto">
-            <p class="perfil-hero__eyebrow">Mi cuenta</p>
-            <h1>{{ $usuario['nombre'] }}</h1>
-            <p class="perfil-hero__email">
-                <i class="fa-solid fa-envelope"></i>
-                {{ $usuario['email'] ?: 'Sin correo registrado' }}
-            </p>
-            <span class="perfil-hero__rol">
-                <i class="fa-solid fa-bag-shopping"></i> Cliente
-            </span>
-        </div>
-    </div>
-</section>
-
-<main class="perfil-contenido">
-    <div class="perfil-grid">
-        <section class="perfil-card">
-            <h2><i class="fa-solid fa-id-card"></i> Mis datos</h2>
-
-            <dl class="perfil-datos">
-                <div>
-                    <dt>Nombre</dt>
-                    <dd>{{ $usuario['nombre'] }}</dd>
-                </div>
-                <div>
-                    <dt>Correo electrónico</dt>
-                    <dd>{{ $usuario['email'] ?: 'Sin correo registrado' }}</dd>
-                </div>
-                <div>
-                    <dt>Tipo de cuenta</dt>
-                    <dd>Cliente / Comprador</dd>
-                </div>
-                <div>
-                    <dt>Estado</dt>
-                    <dd><span class="perfil-pill">Sesión activa</span></dd>
-                </div>
-            </dl>
-        </section>
-
-        <section class="perfil-card">
-            <h2><i class="fa-solid fa-chart-simple"></i> Mi actividad</h2>
-
-            <div class="perfil-stats">
-                <div class="perfil-stat">
-                    <strong>{{ $unidades }}</strong>
-                    <span>{{ $unidades === 1 ? 'Producto en el carrito' : 'Productos en el carrito' }}</span>
-                </div>
-
-                <div class="perfil-stat">
-                    <strong>{{ $pendientes }}</strong>
-                    <span>{{ $pendientes === 1 ? 'Notificación nueva' : 'Notificaciones nuevas' }}</span>
-                </div>
-
-                <div class="perfil-stat">
-                    <strong>$ {{ number_format($subtotal, 0, ',', '.') }}</strong>
-                    <span>Subtotal del carrito</span>
-                </div>
+    <header class="perfil-card perfil-cuenta__cabecera">
+        <div class="perfil-cuenta__avatar">
+            <div class="perfil-hero__avatar">
+                @if ($tieneFoto)
+                    <img src="{{ route('mi-perfil.foto') }}" alt="Foto de perfil" width="88" height="88">
+                @else
+                    <span aria-hidden="true">{{ $inicial }}</span>
+                @endif
             </div>
-        </section>
 
-        <section class="perfil-card perfil-card--ancha">
-            <h2><i class="fa-solid fa-cart-shopping"></i> Mi carrito</h2>
+            <details class="perfil-cuenta__foto" @if ($errors->has('foto')) open @endif>
+                <summary aria-label="{{ $tieneFoto ? 'Cambiar foto' : 'Subir foto' }}"
+                    title="{{ $tieneFoto ? 'Cambiar foto' : 'Subir foto' }}">
+                    <i class="fa-solid fa-pencil" aria-hidden="true"></i>
+                </summary>
+                <form class="perfil-formulario" action="{{ route('mi-perfil.foto.actualizar') }}" method="POST" enctype="multipart/form-data" data-turbo="false">
+                    @csrf
+                    <label for="perfil-foto">Elige una imagen</label>
+                    <input id="perfil-foto" type="file" name="foto" accept="image/jpeg,image/png,image/webp" aria-describedby="perfil-foto-ayuda" required>
+                    <small id="perfil-foto-ayuda">JPG, PNG o WebP. Hasta 2 MB.</small>
+                    <button type="submit" class="perfil-btn">Guardar foto</button>
+                </form>
+            </details>
+        </div>
 
-            @if ($filas)
-                <ul class="perfil-carrito">
-                    @foreach ($filas as $fila)
-                        <li>
-                            <img src="{{ $fila['producto']->imagen_url }}" alt="{{ $fila['producto']->nombre }}">
+        <div class="perfil-cuenta__identidad">
+            <h1>{{ $usuario->name }}</h1>
+            <p>{{ $usuario->email }}</p>
+        </div>
+    </header>
 
-                            <div class="perfil-carrito__datos">
-                                <strong>{{ $fila['producto']->nombre }}</strong>
-                                <span>{{ $fila['cantidad'] }} x {{ $fila['producto']->precio_formateado }}</span>
-                            </div>
+    <div class="perfil-cuenta__columnas">
+        <div class="perfil-cuenta__secciones">
+            <section class="perfil-card">
+                <h2><i class="fa-solid fa-id-card" aria-hidden="true"></i> Datos personales</h2>
+                <form class="perfil-formulario" action="{{ route('mi-perfil.actualizar') }}" method="POST" data-turbo="false">
+                    @csrf
+                    @method('PATCH')
 
-                            <span class="perfil-carrito__total">$ {{ number_format($fila['total'], 0, ',', '.') }}</span>
-                        </li>
-                    @endforeach
-                </ul>
+                    <label for="perfil-nombre">Nombre completo</label>
+                    <input id="perfil-nombre" name="nombre" value="{{ old('nombre', $usuario->name) }}" maxlength="120" autocomplete="name" required>
 
-                <div class="perfil-carrito__pie">
-                    <span>
-                        Envío: $ {{ number_format($envio, 0, ',', '.') }}
-                        <strong>Total: $ {{ number_format($total, 0, ',', '.') }}</strong>
-                    </span>
+                    <label for="perfil-correo">Correo electrónico</label>
+                    <input id="perfil-correo" type="email" name="email" value="{{ old('email', $usuario->email) }}" maxlength="255" autocomplete="email" required>
 
-                    <a href="{{ route('pagar') }}" class="perfil-btn">
-                        <i class="fa-solid fa-credit-card"></i> Ir a pagar
-                    </a>
-                </div>
-            @else
-                <p class="perfil-vacio">Todavía no tienes productos en el carrito.</p>
-                <a href="{{ route('categorias') }}" class="perfil-btn">
-                    <i class="fa-solid fa-bag-shopping"></i> Explorar artesanías
+                    <label for="perfil-clave-correo">Contraseña actual para cambiar el correo</label>
+                    <input id="perfil-clave-correo" type="password" name="current_password" autocomplete="current-password">
+
+                    <button type="submit" class="perfil-btn">Guardar mis datos</button>
+                </form>
+            </section>
+
+            <section class="perfil-card">
+                <h2><i class="fa-solid fa-lock" aria-hidden="true"></i> Seguridad</h2>
+                <details class="perfil-seguridad" @if ($errors->clave->any()) open @endif>
+                    <summary class="perfil-btn perfil-btn--claro">
+                        Cambiar contraseña <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
+                    </summary>
+                    <form class="perfil-formulario" action="{{ route('mi-perfil.clave') }}" method="POST" data-turbo="false">
+                        @csrf
+                        @method('PUT')
+
+                        @if ($errors->clave->any())
+                            <ul class="errores" role="alert">
+                                @foreach ($errors->clave->all() as $error)
+                                    <li>{{ $error }}</li>
+                                @endforeach
+                            </ul>
+                        @endif
+
+                        <label for="perfil-clave-actual">Contraseña actual</label>
+                        <input id="perfil-clave-actual" type="password" name="current_password" autocomplete="current-password" required>
+
+                        <label for="perfil-clave-nueva">Nueva contraseña</label>
+                        <input id="perfil-clave-nueva" type="password" name="password" autocomplete="new-password" minlength="8" required>
+
+                        <label for="perfil-clave-confirmacion">Confirmar nueva contraseña</label>
+                        <input id="perfil-clave-confirmacion" type="password" name="password_confirmation" autocomplete="new-password" required>
+
+                        <button type="submit" class="perfil-btn">Guardar contraseña</button>
+                    </form>
+                </details>
+            </section>
+        </div>
+
+        <aside class="perfil-card perfil-cuenta__accesos">
+            <h2>Mi actividad</h2>
+            <nav class="perfil-enlaces" aria-label="Actividad de mi cuenta">
+                <a href="{{ route('mis.ordenes') }}">
+                    <i class="fa-solid fa-box-open" aria-hidden="true"></i> Mis pedidos
                 </a>
-            @endif
-        </section>
-
-        <section class="perfil-card">
-            <h2><i class="fa-solid fa-box-open"></i> Mis pedidos</h2>
-
-            <p class="perfil-vacio">
-                Aún no tienes pedidos confirmados. Cuando finalices una compra, aparecerán aquí.
-            </p>
-
-            <a href="{{ route('categorias') }}" class="perfil-btn perfil-btn--claro">
-                <i class="fa-solid fa-arrow-left"></i> Seguir comprando
-            </a>
-        </section>
-
-        <section class="perfil-card">
-            <h2><i class="fa-solid fa-gear"></i> Mi sesión</h2>
-
-            <ul class="perfil-enlaces">
-                <li>
-                    <a href="{{ route('notificaciones') }}">
-                        <i class="fa-solid fa-bell"></i> Ver notificaciones
-                    </a>
-                </li>
-                <li>
-                    <a href="{{ route('carrito') }}">
-                        <i class="fa-solid fa-cart-shopping"></i> Revisar mi carrito
-                    </a>
-                </li>
-                <li>
-                    <a href="{{ route('perfil-artesano') }}">
-                        <i class="fa-solid fa-palette"></i> Conocer a los artesanos
-                    </a>
-                </li>
-            </ul>
-
-            <form action="{{ route('salir') }}" method="POST" class="perfil-salir">
+                <a href="{{ route('carrito') }}">
+                    <i class="fa-solid fa-cart-shopping" aria-hidden="true"></i> Mi carrito
+                    <span class="perfil-cuenta__contador">{{ $unidades }}</span>
+                </a>
+                <a href="{{ route('notificaciones') }}">
+                    <i class="fa-solid fa-bell" aria-hidden="true"></i> Notificaciones
+                    @if ($pendientes)
+                        <span class="perfil-cuenta__contador">{{ $pendientes }}</span>
+                    @endif
+                </a>
+            </nav>
+            <form action="{{ route('cliente.salir') }}" method="POST" class="perfil-salir" data-turbo="false">
                 @csrf
                 <button type="submit">
                     <i class="fa-solid fa-right-from-bracket"></i> Cerrar sesión
                 </button>
             </form>
-        </section>
+        </aside>
     </div>
 </main>
 @endsection

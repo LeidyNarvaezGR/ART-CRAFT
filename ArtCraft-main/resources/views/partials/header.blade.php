@@ -16,7 +16,7 @@
         </div>
 
         <form class="contenedor-busqueda" action="{{ route('busqueda') }}" method="GET" role="search">
-            <input class="search-box" type="search" name="q" value="{{ request('q') }}"
+            <input class="search-box" type="search" name="q" maxlength="120" value="{{ request('q') }}"
                 placeholder="Buscar artesanías..." aria-label="Buscar productos">
             <button class="btn-buscar" type="submit" title="Buscar" aria-label="Buscar productos">
                 <i class="fas fa-search"></i>
@@ -56,12 +56,13 @@
                 </a>
 
                 <div class="menu-lateral">
-                    <a href="{{ route('subir-producto') }}">Subir producto</a>
-                    <a href="{{ route('perfil-artesano') }}">Perfil del artesano</a>
+                    @if ($esArtesano)
+                        <a href="{{ route('subir-producto') }}">Subir producto</a>
+                    @endif
                     <a href="{{ route('blog') }}">Blog/Historias</a>
                     <a href="{{ route('contacto') }}">Contacto y soporte</a>
                     <a href="{{ route('sobre-nosotros') }}">Nosotros</a>
-                    <a href="{{ route('categorias') }}">Categoría</a>
+                    <a href="{{ route('categorias') }}">Catálogo</a>
 
                     @if ($usuarioActual)
                         <div class="menu-usuario">

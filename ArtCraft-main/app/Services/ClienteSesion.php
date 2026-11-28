@@ -1,0 +1,112 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\User;
+use Illuminate\Auth\SessionGuard;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+
+class ClienteSesion
+{
+    public readonly SessionGuard $guard;
+
+    public function __construct()
+    {
+        $this->guard = Auth::guard('cliente');
+    }
+
+    public function usuario(Request $request): ?User
+    {
+        $usuario = $this->guard->user();
+
+        if ($usuario === null) {
+            if ($request->session()->has('cliente_clave') || $request->session()->get('usuario.rol') === 'cliente') {
+                $this->cerrar($request);
+            }
+
+            return null;
+        }
+
+        $firma = $request->session()->get('cliente_clave');
+
+        if ($usuario->rol !== 'cliente' || ! is_string($firma) || ! hash_equals($firma, $this->firma($usuario))) {
+            $this->cerrar($request);
+
+            return null;
+        }
+
+        return $usuario;
+    }
+
+    public function iniciar(Request $request, User $usuario): void
+    {
+        $this->guard->login($usuario);
+        $this->activar($request, $usuario);
+    }
+
+    public function activar(Request $request, User $usuario): void
+    {
+        if ($request->session()->get('usuario.rol') === 'artesano') {
+            $request->session()->put('artesano_sesion_anterior', $request->session()->get('usuario'));
+        }
+
+        CarritoSesion::activar($request->session(), $usuario->id);
+        $this->limpiarCliente($request);
+        $this->actualizar($request, $usuario);
+    }
+
+    public function actualizar(Request $request, User $usuario): void
+    {
+        $request->session()->put('cliente_clave', $this->firma($usuario));
+
+        if ($request->session()->get('usuario.rol') !== 'artesano') {
+            $request->session()->put('usuario', [
+                'nombre' => $usuario->name,
+                'email' => $usuario->email,
+                'rol' => 'cliente',
+            ]);
+        }
+    }
+
+    public function cambiarAArtesano(Request $request): void
+    {
+        $request->session()->forget('artesano_sesion_anterior');
+
+        if ($request->session()->get('usuario.rol') === 'cliente') {
+            $this->limpiarCliente($request);
+        }
+    }
+
+    public function cerrar(Request $request): void
+    {
+        CarritoSesion::separar($request->session());
+        $this->guard->logoutCurrentDevice();
+        $request->session()->forget('cliente_clave');
+
+        $artesano = $request->session()->pull('artesano_sesion_anterior');
+
+        if ($request->session()->get('usuario.rol') === 'cliente') {
+            $this->limpiarCliente($request);
+
+            if (is_array($artesano)) {
+                $request->session()->put('usuario', $artesano);
+            }
+        }
+
+        $request->session()->regenerate(true);
+    }
+
+    private function limpiarCliente(Request $request): void
+    {
+        $request->session()->forget([
+            'usuario', 'notificaciones', 'notificaciones_leidas', 'orden_reciente',
+            'intento_compra', 'intento_compra_firma', 'resumen_checkout',
+        ]);
+    }
+
+    private function firma(User $usuario): string
+    {
+        return hash('sha256', $usuario->getAuthPassword());
+    }
+}

@@ -4,17 +4,20 @@ namespace Tests\Feature;
 
 use App\Models\Producto;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\SimulaCatalogoLocal;
 use Tests\TestCase;
 
 class FichaProductoTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabase, SimulaCatalogoLocal;
 
     protected function setUp(): void
     {
         parent::setUp();
 
         $this->seed();
+        $this->simularCatalogoLocal();
     }
 
     /** Categoría, ruta con id y ruta sin id. */
@@ -28,7 +31,7 @@ class FichaProductoTest extends TestCase
         ];
     }
 
-    /** @dataProvider rutas */
+    #[DataProvider('rutas')]
     public function test_cada_ficha_muestra_el_producto_solicitado(string $categoria, string $ruta, string $path): void
     {
         $producto = Producto::where('categoria', $categoria)->firstOrFail();
@@ -40,7 +43,7 @@ class FichaProductoTest extends TestCase
         $response->assertSee($producto->imagen, false);
     }
 
-    /** @dataProvider rutas */
+    #[DataProvider('rutas')]
     public function test_la_entrada_sin_id_redirige_al_primer_producto(string $categoria, string $ruta, string $path): void
     {
         $this->get("/$path")->assertRedirect(route($ruta, Producto::where('categoria', $categoria)->firstOrFail()));

@@ -29,12 +29,15 @@ body {
 
 .tabs {
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
   gap: 15px;
   margin-bottom: 30px;
 }
 
-.tabs button {
+.tabs .tab-categoria {
+  text-decoration: none;
+  overflow-wrap: anywhere;
   padding: 10px 20px;
   border: none;
   background: #fdf6ec; 
@@ -44,7 +47,7 @@ body {
   cursor: pointer;
 }
 
-.tabs button.active {
+.tabs .tab-categoria.active {
   background: #b71c1c;
   color: white;
 }
@@ -307,35 +310,27 @@ body {
         margin-left: auto;
         margin-right: auto;
     }
-
-.resultados-busqueda {
-  text-align: center;
-  color: #5a1807;
-  font-size: 18px;
-  margin: 0 0 20px;
 }
 
 .busqueda-cabecera {
   background: #8c1d0d;
   border-radius: 16px;
-  padding: 26px 24px;
+  padding: clamp(20px, 4vw, 36px) clamp(14px, 3vw, 28px);
   margin-bottom: 24px;
   text-align: center;
+  overflow-wrap: anywhere;
 }
 
 .busqueda-cabecera h2 {
   color: #ffcf70;
   margin: 0 0 10px;
-  font-size: 32px;
+  font-size: clamp(26px, 4vw, 36px);
+  line-height: 1.15;
 }
 
 .busqueda-cabecera .resultados-busqueda {
   color: #fdf3e3;
-  font-size: 17px;
+  font-size: clamp(15px, 2vw, 17px);
+  line-height: 1.5;
   margin: 0;
-}
-
-.tabs {
-        flex-wrap: wrap;
-    }
 }

@@ -5,11 +5,15 @@ use App\Http\Controllers\ArtesanoController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CarritoController;
 use App\Http\Controllers\CatalogoController;
+use App\Http\Controllers\ClienteAuthController;
+use App\Http\Middleware\AutenticarCliente;
+use App\Http\Middleware\RestringirSubidaWeb;
 use App\Http\Controllers\ContenidoController;
 use App\Http\Controllers\InicioController;
 use App\Http\Controllers\NotificacionesController;
 use App\Http\Controllers\PagoController;
 use App\Http\Controllers\PerfilController;
+use App\Http\Controllers\RecuperarClaveClienteController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\ChatbotController;
 
@@ -35,17 +39,17 @@ Route::get('/mostrarceramica', [CatalogoController::class, 'mostrarProductoPorDe
 Route::get('/mostrarmascaras', [CatalogoController::class, 'mostrarProductoPorDefecto'])->defaults('categoria', 'Máscaras')->defaults('ruta', 'mostrar-mascaras');
 
 Route::get('/carritoartesano', [CarritoController::class, 'index'])->name('carrito');
-Route::post('/carritoartesano/agregar', [CarritoController::class, 'agregar'])->name('carrito.agregar');
-Route::post('/carritoartesano/actualizar', [CarritoController::class, 'actualizar'])->name('carrito.actualizar');
-Route::post('/carritoartesano/quitar', [CarritoController::class, 'quitar'])->name('carrito.quitar');
-Route::post('/carritoartesano/vaciar', [CarritoController::class, 'vaciar'])->name('carrito.vaciar');
+Route::post('/carritoartesano/agregar', [CarritoController::class, 'agregar'])->block(15, 15)->name('carrito.agregar');
+Route::post('/carritoartesano/actualizar', [CarritoController::class, 'actualizar'])->block(15, 15)->name('carrito.actualizar');
+Route::post('/carritoartesano/quitar', [CarritoController::class, 'quitar'])->block(15, 15)->name('carrito.quitar');
+Route::post('/carritoartesano/vaciar', [CarritoController::class, 'vaciar'])->block(15, 15)->name('carrito.vaciar');
 // Mostrar el formulario de pago
 Route::get('/pagar', [PagoController::class, 'index'])
     ->name('pagar');
 
 // Recibir los datos de compra desde el frontend
 Route::post('/pago/crear', [PagoController::class, 'crear'])
-    ->name('pago.crear');
+    ->block(45, 15)->name('pago.crear');
 
 // Mostrar el resultado de la compra
 Route::get('/pago/respuesta/{orden}', [PagoController::class, 'respuesta'])
@@ -53,7 +57,9 @@ Route::get('/pago/respuesta/{orden}', [PagoController::class, 'respuesta'])
 
 // Consultar las órdenes del usuario
 Route::get('/mis-ordenes', [PagoController::class, 'misOrdenes'])
-    ->name('mis.ordenes');
+    ->middleware(AutenticarCliente::class)->name('mis.ordenes');
+Route::get('/mis-ordenes/{orden}', [PagoController::class, 'detalleOrden'])
+    ->whereNumber('orden')->middleware(AutenticarCliente::class)->name('mis.ordenes.detalle');
     
 Route::get('/acceso', [AuthController::class, 'acceso'])->name('acceso');
 Route::post('/acceso', [AuthController::class, 'login'])->name('login');
@@ -62,9 +68,34 @@ Route::post('/registrousuario', [AuthController::class, 'registrar'])->name('reg
 Route::post('/salir', [AuthController::class, 'salir'])->name('salir');
 
 Route::get('/perfilartesano', [ArtesanoController::class, 'perfil'])->name('perfil-artesano');
-Route::get('/miperfil', [PerfilController::class, 'cliente'])->name('mi-perfil');
-Route::get('/subirproducto', [ArtesanoController::class, 'subirProducto'])->name('subir-producto');
-Route::post('/subirproducto', [ArtesanoController::class, 'guardarProducto'])->name('guardar-producto');
+Route::prefix('cliente')->name('cliente.')->group(function () {
+    Route::get('/acceso', [ClienteAuthController::class, 'acceso'])->name('acceso');
+    Route::post('/acceso', [ClienteAuthController::class, 'login'])->name('login');
+    Route::get('/registro', [ClienteAuthController::class, 'registro'])->name('registro');
+    Route::post('/registro', [ClienteAuthController::class, 'registrar'])->name('registrar');
+    Route::get('/recuperar-clave', [RecuperarClaveClienteController::class, 'solicitud'])->name('clave.solicitud');
+    Route::post('/recuperar-clave', [RecuperarClaveClienteController::class, 'enviar'])
+        ->middleware('throttle:5,1')->name('clave.enviar');
+    Route::get('/restablecer-clave/{token}', [RecuperarClaveClienteController::class, 'formulario'])
+        ->where('token', '[a-f0-9]{64}')->name('clave.restablecer');
+    Route::post('/restablecer-clave/{token}', [RecuperarClaveClienteController::class, 'restablecer'])
+        ->where('token', '[a-f0-9]{64}')->middleware('throttle:10,1')->name('clave.guardar');
+    Route::post('/salir', [ClienteAuthController::class, 'salir'])
+        ->middleware(AutenticarCliente::class)->name('salir');
+});
+
+Route::middleware(AutenticarCliente::class)->group(function () {
+    Route::get('/miperfil', [PerfilController::class, 'cliente'])->name('mi-perfil');
+    Route::get('/miperfil/foto', [PerfilController::class, 'foto'])->name('mi-perfil.foto');
+    Route::post('/miperfil/foto', [PerfilController::class, 'actualizarFoto'])
+        ->middleware('throttle:10,1')->block(15, 15)->name('mi-perfil.foto.actualizar');
+    Route::patch('/miperfil', [PerfilController::class, 'actualizar'])->middleware('throttle:20,1')->name('mi-perfil.actualizar');
+    Route::put('/miperfil/contrasena', [PerfilController::class, 'cambiarClave'])->middleware('throttle:10,1')->name('mi-perfil.clave');
+});
+Route::middleware(RestringirSubidaWeb::class)->group(function () {
+    Route::get('/subirproducto', [ArtesanoController::class, 'subirProducto'])->name('subir-producto');
+    Route::post('/subirproducto', [ArtesanoController::class, 'guardarProducto'])->name('guardar-producto');
+});
 
 Route::get('/bloghistoria', [ContenidoController::class, 'blog'])->name('blog');
 Route::get('/contacto', [ContenidoController::class, 'contacto'])->name('contacto');
