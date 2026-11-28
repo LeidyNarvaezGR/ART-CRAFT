@@ -2,38 +2,30 @@
 
 namespace App\Services;
 
+use Cloudinary\Cloudinary;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Log;
 
 class CloudinaryService
 {
-    private \Cloudinary\Cloudinary $cloudinary;
+    private ?Cloudinary $cloudinary = null;
 
     public function __construct()
     {
-        $this->cloudinary = $this->crearInstancia();
-    }
+        if ($this->estaConfigurado()) {
+            $config = config('services.cloudinary');
 
-    private function crearInstancia(): \Cloudinary\Cloudinary
-    {
-        $config = config('services.cloudinary');
-
-        if (empty($config['cloud_name']) || empty($config['api_key']) || empty($config['api_secret'])) {
-            // Cloudinary no configurado: instancia vacía (subidas devolverán null).
-            return new \Cloudinary\Cloudinary();
+            $this->cloudinary = new Cloudinary([
+                'cloud' => [
+                    'cloud_name' => $config['cloud_name'],
+                    'api_key' => $config['api_key'],
+                    'api_secret' => $config['api_secret'],
+                    'secure' => true,
+                ],
+            ]);
         }
-
-        return new \Cloudinary\Cloudinary([
-            'cloud' => [
-                'cloud_name' => $config['cloud_name'],
-                'api_key' => $config['api_key'],
-                'api_secret' => $config['api_secret'],
-                'secure' => true,
-            ],
-        ]);
     }
 
-    /** Indica si Cloudinary está configurado y listo para usar. */
     public function estaConfigurado(): bool
     {
         $config = config('services.cloudinary');
@@ -43,22 +35,30 @@ class CloudinaryService
             && ! empty($config['api_secret']);
     }
 
-    /**
-     * Sube una imagen a Cloudinary.
-     *
-     * @param  UploadedFile|string  $file Ruta del archivo o instancia de UploadedFile
-     * @param  string  $folder Carpeta de destino en Cloudinary
-     * @return array{public_id: string, secure_url: string, version: int}|null
-     */
-    public function subirImagen($file, string $folder = 'artcraft/productos'): ?array
-    {
-        if (! $this->estaConfigurado()) {
-            Log::warning('Cloudinary no está configurado. La imagen se gestionará localmente.');
+    public function subirImagen(
+        UploadedFile|string $file,
+        string $folder = 'artcraft/productos'
+    ): ?array {
+        if ($this->cloudinary === null) {
+            Log::warning('Cloudinary no está configurado.');
 
             return null;
         }
 
         try {
+            if ($file instanceof UploadedFile) {
+                $mime = $file->getMimeType();
+                $contenido = $file->get();
+
+                if (! $mime || ! str_starts_with($mime, 'image/') || ! $contenido) {
+                    Log::warning('No se pudo leer la imagen temporal para Cloudinary.');
+
+                    return null;
+                }
+
+                $file = 'data:'.$mime.';base64,'.base64_encode($contenido);
+            }
+
             $respuesta = $this->cloudinary->uploadApi()->upload($file, [
                 'folder' => $folder,
                 'resource_type' => 'image',
@@ -68,10 +68,8 @@ class CloudinaryService
                 ],
             ]);
 
-            // ApiResponse extiende ArrayObject: se accede como array u objeto.
             $publicId = $respuesta['public_id'] ?? null;
             $secureUrl = $respuesta['secure_url'] ?? null;
-            $version = $respuesta['version'] ?? null;
 
             if (! $publicId || ! $secureUrl) {
                 Log::error('Cloudinary respondió sin public_id ni secure_url.');
@@ -82,7 +80,7 @@ class CloudinaryService
             return [
                 'public_id' => $publicId,
                 'secure_url' => $secureUrl,
-                'version' => $version,
+                'version' => $respuesta['version'] ?? null,
             ];
         } catch (\Throwable $e) {
             Log::error('Error subiendo imagen a Cloudinary: '.$e->getMessage());
@@ -91,29 +89,24 @@ class CloudinaryService
         }
     }
 
-    /**
-     * Genera la URL de entrega de una imagen ya subida.
-     */
     public function obtenerUrl(string $publicId, array $transformaciones = []): string
     {
-        $config = config('services.cloudinary');
-
-        if (! $this->estaConfigurado() || empty($config['cloud_name'])) {
+        if (! $this->estaConfigurado()) {
             return asset('imagenes/sin-imagen.png');
         }
 
-        $transformacion = ! empty($transformaciones)
+        $cloudName = config('services.cloudinary.cloud_name');
+        $transformacion = $transformaciones
             ? implode('/', $transformaciones).'/'
             : '';
 
-        return 'https://res.cloudinary.com/'.$config['cloud_name'].
-            '/image/upload/'.$transformacion.$publicId;
+        return 'https://res.cloudinary.com/'.$cloudName
+            .'/image/upload/'.$transformacion.$publicId;
     }
 
-    /** Elimina una imagen de Cloudinary por su public_id. */
     public function eliminarImagen(string $publicId): bool
     {
-        if (! $this->estaConfigurado()) {
+        if ($this->cloudinary === null) {
             return false;
         }
 

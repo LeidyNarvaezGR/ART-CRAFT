@@ -3,76 +3,164 @@
 namespace App\Http\Controllers;
 
 use App\Models\Producto;
-use App\Services\CloudinaryService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 class ArtesanoController extends Controller
 {
-    public function __construct(
-        private CloudinaryService $cloudinary,
-    ) {
-    }
-
-    public function perfil(): View
+    public function perfil(Request $request): View
     {
-        $usuario = session('usuario');
-        $esArtesano = is_array($usuario) && ($usuario['rol'] ?? 'cliente') === 'artesano';
+        $cuenta = $request->user();
+        $esArtesano = $cuenta?->rol === 'artesano';
+
+        $perfil = $esArtesano
+            ? DB::table('perfiles_artesanos')
+                ->where('user_id', $cuenta->id)
+                ->first()
+            : null;
+
+        $productos = $esArtesano
+            ? Producto::query()
+                ->where('user_id', $cuenta->id)
+                ->latest('id')
+                ->get()
+            : collect();
 
         return view('perfil-artesano', [
             'esArtesano' => $esArtesano,
-            'nombre' => $esArtesano ? $usuario['nombre'] : 'María Gómez',
-            'email' => $esArtesano ? ($usuario['email'] ?? null) : null,
+            'nombre' => $esArtesano ? $cuenta->name : 'María Gómez',
+            'email' => $esArtesano ? $cuenta->email : null,
+            'perfil' => $perfil,
+            'productos' => $productos,
         ]);
+    }
+
+    public function actualizarPerfil(Request $request): RedirectResponse
+    {
+        $cuenta = $request->user();
+        abort_unless($cuenta?->rol === 'artesano', 403);
+
+        $datos = $request->validate([
+            'biografia' => ['nullable', 'string', 'max:2000'],
+            'ubicacion' => ['nullable', 'string', 'max:120'],
+            'anios_oficio' => ['nullable', 'integer', 'between:0,100'],
+            'foto' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
+            'portada' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
+        ]);
+
+        unset($datos['foto'], $datos['portada']);
+
+        $archivosNuevos = [];
+
+        try {
+            foreach (['foto', 'portada'] as $campo) {
+                if (! $request->hasFile($campo)) {
+                    continue;
+                }
+
+                $ruta = $request->file($campo)->store(
+                    'perfiles/'.$cuenta->id,
+                    'public'
+                );
+
+                if ($ruta === false) {
+                    throw new \RuntimeException('No se pudo guardar el archivo: '.$campo);
+                }
+
+                $archivosNuevos[] = $ruta;
+                $datos[$campo.'_url'] = '/storage/'.$ruta;
+                $datos[$campo.'_public_id'] = null;
+            }
+
+            $datos['updated_at'] = now();
+
+            DB::table('perfiles_artesanos')->upsert(
+                [[
+                    'user_id' => $cuenta->id,
+                    'created_at' => $datos['updated_at'],
+                    ...$datos,
+                ]],
+                ['user_id'],
+                array_keys($datos)
+            );
+        } catch (\Throwable $error) {
+            report($error);
+
+            if ($archivosNuevos !== []) {
+                Storage::disk('public')->delete($archivosNuevos);
+            }
+
+            return back()->withInput()->withErrors([
+                'perfil' => 'No se pudo guardar el perfil. Vuelve a seleccionar las imágenes e intenta de nuevo.',
+            ]);
+        }
+
+        return redirect()->route('perfil-artesano')
+            ->with('mensaje', 'Tu perfil se actualizó correctamente.');
     }
 
     public function subirProducto(): View
     {
         return view('subir-producto', [
-            'cloudinaryConfigurado' => $this->cloudinary->estaConfigurado(),
+            'cloudinaryConfigurado' => false,
         ]);
     }
 
     public function guardarProducto(Request $request): RedirectResponse
     {
+        $cuenta = $request->user();
+        abort_unless($cuenta?->rol === 'artesano', 403);
+
         $datos = $request->validate([
             'nombre' => ['required', 'string', 'max:120'],
             'categoria' => ['required', 'string', 'max:60'],
             'precio' => ['required', 'numeric', 'min:1'],
             'descripcion' => ['required', 'string', 'max:1000'],
-            'imagen' => ['nullable', 'file', 'image', 'max:4096'], // hasta 4 MB
+            'imagen' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
         ]);
 
-        $imagenUrl = null;
-        $publicId = null;
-        $imagenNombre = $request->file('imagen') ? $request->file('imagen')->getClientOriginalName() : null;
+        $archivo = $request->file('imagen');
+        $ruta = null;
 
-        // Si hay archivo y Cloudinary está configurado, subir a la nube.
-        if ($request->hasFile('imagen') && $this->cloudinary->estaConfigurado()) {
-            $subida = $this->cloudinary->subirImagen(
-                $request->file('imagen'),
-                'artcraft/productos'
-            );
+        try {
+            if ($archivo) {
+                $ruta = $archivo->store('productos/'.$cuenta->id, 'public');
 
-            if ($subida) {
-                $imagenUrl = $subida['secure_url'];
-                $publicId = $subida['public_id'];
+                if ($ruta === false) {
+                    throw new \RuntimeException('No se pudo guardar la imagen del producto.');
+                }
             }
+
+            $producto = new Producto([
+                'nombre' => $datos['nombre'],
+                'descripcion' => $datos['descripcion'],
+                'categoria' => $datos['categoria'],
+                'precio' => (int) $datos['precio'],
+                'imagen' => $archivo?->getClientOriginalName(),
+                'ruta_detalle' => 'mostrar-producto',
+                'destacado' => false,
+            ]);
+
+            $producto->user_id = $cuenta->id;
+            $producto->cloudinary_public_id = null;
+            $producto->cloudinary_imagen_url = $ruta ? '/storage/'.$ruta : null;
+            $producto->save();
+        } catch (\Throwable $error) {
+            report($error);
+
+            if ($ruta) {
+                Storage::disk('public')->delete($ruta);
+            }
+
+            return back()->withInput()->withErrors([
+                'imagen' => 'No se pudo publicar la artesanía. Si elegiste una imagen, selecciónala de nuevo e inténtalo.',
+            ]);
         }
 
-        Producto::create([
-            'nombre' => $datos['nombre'],
-            'descripcion' => $datos['descripcion'],
-            'categoria' => $datos['categoria'],
-            'precio' => (int) $datos['precio'],
-            'imagen' => $imagenNombre,
-            'cloudinary_public_id' => $publicId,
-            'cloudinary_imagen_url' => $imagenUrl,
-            'ruta_detalle' => 'mostrar-producto',
-            'destacado' => false,
-        ]);
-
-        return back()->with('mensaje', 'Producto '.$datos['nombre'].' registrado correctamente.');
+        return redirect()->route('perfil-artesano')
+            ->with('mensaje', 'Artesanía publicada: '.$producto->nombre.'.');
     }
 }

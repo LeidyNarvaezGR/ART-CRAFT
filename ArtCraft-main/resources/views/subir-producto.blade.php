@@ -1,4 +1,4 @@
-@extends('layouts.app')
+ @extends('layouts.app')
 
 @section('titulo', 'Subir producto')
 
@@ -13,7 +13,7 @@
 </section>
 
 @if (session('mensaje'))
-<p class="alerta alerta-exito">{{ session('mensaje') }}</p>
+    <p class="alerta alerta-exito">{{ session('mensaje') }}</p>
 @endif
 
 @if ($errors->any())
@@ -25,12 +25,16 @@
 @endif
 
 <section class="contenido">
-
-    <form class="formulario" action="{{ route('guardar-producto') }}" method="POST" enctype="multipart/form-data">
+    <form class="formulario"
+          action="{{ route('guardar-producto') }}"
+          method="POST"
+          enctype="multipart/form-data">
         @csrf
 
         <label for="nombre">Nombre del producto</label>
-        <input type="text" id="nombre" name="nombre" value="{{ old('nombre') }}" placeholder="Ingresa el nombre del producto...">
+        <input type="text" id="nombre" name="nombre"
+               value="{{ old('nombre') }}"
+               placeholder="Ingresa el nombre del producto...">
 
         <label for="categoria">Categoría</label>
         <select id="categoria" name="categoria">
@@ -41,17 +45,20 @@
         </select>
 
         <label for="descripcion">Descripción</label>
-        <textarea id="descripcion" name="descripcion" placeholder="Descripción del producto..."></textarea>
+        <textarea id="descripcion" name="descripcion" placeholder="Descripción del producto...">{{ old('descripcion') }}</textarea>
 
         <label for="precio">Precio</label>
-        <input type="number" id="precio" name="precio" value="{{ old('precio') }}" placeholder="Digite el valor del producto...">
+        <input type="number" id="precio" name="precio"
+               value="{{ old('precio') }}"
+               placeholder="Digite el valor del producto...">
 
         <label for="imagen" class="subir">
             <i class="fa-solid fa-upload"></i>
             Subir Imagen
         </label>
 
-        <input type="file" id="imagen" name="imagen" accept="image/*" hidden>
+        <input type="file" id="imagen" name="imagen"
+               accept="image/jpeg,image/png,image/webp" hidden>
 
         <button type="submit" class="publicar">
             PUBLICAR PRODUCTO
@@ -72,7 +79,6 @@
         <p id="preview-precio" hidden></p>
         <p id="preview-categoria" hidden></p>
     </div>
-
 </section>
 @endsection
 
@@ -89,7 +95,6 @@
         const campoPrecio = document.getElementById('precio');
         const campoCategoria = document.getElementById('categoria');
 
-        /** La imagen solo se muestra cuando la persona elige un archivo. */
         campoImagen.addEventListener('change', function () {
             const archivo = campoImagen.files && campoImagen.files[0];
 
@@ -105,7 +110,6 @@
             vacia.hidden = true;
         });
 
-        /** Los datos de la vista previa aparecen a medida que se escriben. */
         function actualizarTexto(elemento, valor, prefijo) {
             const texto = (valor || '').trim();
 

@@ -62,6 +62,8 @@ Route::post('/registrousuario', [AuthController::class, 'registrar'])->name('reg
 Route::post('/salir', [AuthController::class, 'salir'])->name('salir');
 
 Route::get('/perfilartesano', [ArtesanoController::class, 'perfil'])->name('perfil-artesano');
+Route::post('/perfilartesano', [ArtesanoController::class, 'actualizarPerfil'])
+    ->name('perfil-artesano.actualizar');
 Route::get('/miperfil', [PerfilController::class, 'cliente'])->name('mi-perfil');
 Route::get('/subirproducto', [ArtesanoController::class, 'subirProducto'])->name('subir-producto');
 Route::post('/subirproducto', [ArtesanoController::class, 'guardarProducto'])->name('guardar-producto');
