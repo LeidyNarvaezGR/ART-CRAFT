@@ -65,9 +65,6 @@
             }
         });
 
-        caja.querySelector('#modal-usuario').type = esCliente ? 'email' : 'text';
-        caja.querySelector('[data-etiqueta-usuario]').textContent =
-            esCliente ? 'Correo electrónico' : 'Usuario o correo electrónico';
         caja.querySelector('[data-aviso-artesano]').hidden = esCliente;
     }
 

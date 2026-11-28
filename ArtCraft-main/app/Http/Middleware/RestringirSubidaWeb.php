@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Services\ClienteSesion;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -12,11 +13,11 @@ class RestringirSubidaWeb
     {
         $rol = $request->session()->get('usuario.rol');
 
-        if ($rol === 'artesano') {
+        if (app(ClienteSesion::class)->artesanoActivo($request)) {
             return $next($request);
         }
 
-        abort_if($rol !== null || $request->user() !== null, 403);
+        abort_if($rol === 'cliente' || $request->user() !== null, 403);
         abort_if($request->expectsJson(), 401);
 
         return redirect()->route('acceso', ['tipo' => 'artesano'])

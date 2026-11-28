@@ -54,6 +54,7 @@ class ClienteAuthController extends Controller
             'email' => $datos['usuario'],
             'password' => $datos['password'],
             'rol' => 'cliente',
+            'bloqueado' => false,
         ];
 
         if (! $sesion->guard->attempt($credenciales)) {

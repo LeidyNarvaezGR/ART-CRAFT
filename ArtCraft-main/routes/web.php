@@ -62,9 +62,9 @@ Route::get('/mis-ordenes/{orden}', [PagoController::class, 'detalleOrden'])
     ->whereNumber('orden')->middleware(AutenticarCliente::class)->name('mis.ordenes.detalle');
     
 Route::get('/acceso', [AuthController::class, 'acceso'])->name('acceso');
-Route::post('/acceso', [AuthController::class, 'login'])->name('login');
+Route::post('/acceso', [AuthController::class, 'login'])->middleware('throttle:15,1')->name('login');
 Route::get('/registrousuario', [AuthController::class, 'registro'])->name('registro');
-Route::post('/registrousuario', [AuthController::class, 'registrar'])->name('registrar');
+Route::post('/registrousuario', [AuthController::class, 'registrar'])->middleware('throttle:10,1')->name('registrar');
 Route::post('/salir', [AuthController::class, 'salir'])->name('salir');
 
 Route::get('/perfilartesano', [ArtesanoController::class, 'perfil'])->name('perfil-artesano');
@@ -120,15 +120,7 @@ Route::post('/admin/login', [AdminController::class, 'ingresar'])
 Route::middleware('auth.admin')->group(function () {
 
     // Dashboard
-    Route::get('/admin/dashboard', function () {
-        return view('admin.dashboard');
-    })->name('admin.dashboard');
-
-    // Perfil
-    Route::get('/admin/perfil', function () {
-        return view('admin.perfil');
-    })->name('admin.perfil');
-
+    Route::get('/admin/dashboard', [AdminController::class, 'dashboard'])->name('admin.dashboard');
     // Productos
     Route::get('/admin/productos', [AdminController::class, 'productos'])
         ->name('admin.productos');
@@ -140,6 +132,16 @@ Route::middleware('auth.admin')->group(function () {
     // Cerrar sesión
     Route::post('/admin/salir', [AdminController::class, 'salir'])
         ->name('admin.salir');
+
+    Route::get('/admin/usuarios', [AdminController::class, 'usuarios'])->name('admin.usuarios');
+    Route::patch('/admin/usuarios/{id}/bloquear', [AdminController::class, 'bloquear'])->name('admin.usuarios.bloquear');
+    Route::patch('/admin/usuarios/{id}/desbloquear', [AdminController::class, 'desbloquear'])->name('admin.usuarios.desbloquear');
+    Route::get('/admin/pedidos', [AdminController::class, 'pedidos'])->name('admin.pedidos');
+    Route::get('/admin/perfil', [AdminController::class, 'perfil'])->name('admin.perfil');
+    Route::put('/admin/perfil', [AdminController::class, 'actualizarPerfil'])->name('admin.perfil.actualizar');
+    Route::put('/admin/password', [AdminController::class, 'cambiarPassword'])->name('admin.password');
+    Route::get('/admin/reportes', [AdminController::class, 'reportes'])->name('admin.reportes');
+    Route::get('/admin/reportes/exportar', [AdminController::class, 'exportarReportes'])->name('admin.reportes.exportar');
 });
 
 // Chatbot

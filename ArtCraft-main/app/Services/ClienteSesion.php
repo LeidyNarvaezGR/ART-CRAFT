@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\User;
+use App\Support\Notificaciones;
 use Illuminate\Auth\SessionGuard;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -30,7 +31,7 @@ class ClienteSesion
 
         $firma = $request->session()->get('cliente_clave');
 
-        if ($usuario->rol !== 'cliente' || ! is_string($firma) || ! hash_equals($firma, $this->firma($usuario))) {
+        if ($usuario->rol !== 'cliente' || $usuario->bloqueado || ! is_string($firma) || ! hash_equals($firma, $this->firma($usuario))) {
             $this->cerrar($request);
 
             return null;
@@ -78,6 +79,28 @@ class ClienteSesion
         }
     }
 
+    public function artesanoActivo(Request $request): ?User
+    {
+        $artesano = Auth::guard('artesano')->user();
+
+        return $artesano?->rol === 'artesano'
+            && ! $artesano->bloqueado
+            && $request->session()->get('usuario.rol') === 'artesano'
+            && $request->session()->get('usuario.id') === $artesano->getKey()
+            ? $artesano
+            : null;
+    }
+
+    public function cerrarProyeccionArtesano(Request $request): void
+    {
+        $request->session()->forget(['usuario', 'artesano_sesion_anterior']);
+        Notificaciones::limpiar();
+
+        if ($cliente = $this->usuario($request)) {
+            $this->actualizar($request, $cliente);
+        }
+    }
+
     public function cerrar(Request $request): void
     {
         CarritoSesion::separar($request->session());
@@ -89,7 +112,12 @@ class ClienteSesion
         if ($request->session()->get('usuario.rol') === 'cliente') {
             $this->limpiarCliente($request);
 
-            if (is_array($artesano)) {
+            $identidad = Auth::guard('artesano')->user();
+
+            if (is_array($artesano)
+                && $identidad?->rol === 'artesano'
+                && ! $identidad->bloqueado
+                && ($artesano['id'] ?? null) === $identidad->getKey()) {
                 $request->session()->put('usuario', $artesano);
             }
         }

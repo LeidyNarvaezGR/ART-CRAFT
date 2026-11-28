@@ -1,0 +1,239 @@
+@once
+    @push('estilos')
+        <link rel="stylesheet" href="{{ asset('css/header-admin.css') }}?v={{ filemtime(public_path('css/header-admin.css')) }}">
+    @endpush
+@endonce
+
+/* ENCABEZADO ADMINISTRATIVO ART CRAFT */
+
+body.modo-administrador {
+    margin: 0;
+    padding: 0;
+    background: #f7eddf;
+    font-family: Arial, Helvetica, sans-serif;
+}
+
+body.modo-administrador .admin-header-superior {
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+    display: flex !important;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    width: 100%;
+    min-height: 80px;
+    padding: 15px 30px;
+    background: #43291c;
+    border-bottom: 1px solid #735139;
+    box-sizing: border-box;
+}
+
+/* MARCA */
+
+.admin-header-superior .admin-header-marca {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    text-decoration: none !important;
+}
+
+.admin-header-superior .admin-header-escudo {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    background: #735139;
+    color: #e7bd71;
+    border-radius: 12px;
+    font-size: 25px;
+    flex-shrink: 0;
+}
+
+.admin-header-superior .admin-header-marca h2 {
+    margin: 0 0 4px;
+    color: #fff0d4;
+    font-family: Georgia, serif;
+    font-size: 24px;
+    letter-spacing: 2px;
+}
+
+.admin-header-superior .admin-header-marca p {
+    margin: 0;
+    color: #d7b994;
+    font-size: 12px;
+}
+
+/* LADO DERECHO */
+
+.admin-header-superior .admin-header-derecha {
+    display: flex;
+    align-items: center;
+    gap: 25px;
+}
+
+.admin-header-superior .admin-header-tienda {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    color: #fff0d4;
+    text-decoration: none !important;
+    font-size: 14px;
+}
+
+.admin-header-superior .admin-header-tienda:hover {
+    color: #dca94c;
+}
+
+/* INFORMACIÓN DEL ADMINISTRADOR */
+
+.admin-header-superior .admin-header-usuario {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    text-decoration: none !important;
+}
+
+.admin-header-superior .admin-header-avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 45px;
+    height: 45px;
+    border-radius: 50%;
+    background: #eadbc4;
+    color: #43291c;
+    font-size: 20px;
+    flex-shrink: 0;
+}
+
+.admin-header-superior .admin-header-informacion {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.admin-header-superior .admin-header-informacion strong {
+    color: #fff0d4;
+    font-size: 14px;
+}
+
+.admin-header-superior .admin-header-informacion span {
+    color: #dca94c;
+    font-size: 12px;
+}
+
+/* BOTÓN CERRAR SESIÓN */
+
+.admin-header-superior .admin-header-form {
+    margin: 0;
+}
+
+.admin-header-superior .admin-header-salir {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    padding: 12px 18px;
+    border: 1px solid #96734d;
+    border-radius: 9px;
+    background: #735139;
+    color: #fff0d4;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.3s;
+}
+
+.admin-header-superior .admin-header-salir:hover {
+    background: #916c49;
+}
+
+/* DISTRIBUCIÓN DEL PANEL */
+
+.modo-administrador .admin-dashboard {
+    margin-top: 0;
+    padding-top: 0;
+    min-height: calc(100vh - 80px);
+}
+
+.modo-administrador .admin-contenido {
+    min-width: 0;
+}
+
+/* TABLETAS */
+
+@media (max-width: 900px) {
+
+    body.modo-administrador .admin-header-superior {
+        padding: 15px 20px;
+    }
+
+    .admin-header-superior .admin-header-derecha {
+        gap: 15px;
+    }
+
+    .admin-header-superior .admin-header-tienda span {
+        display: none;
+    }
+
+}
+
+/* CELULARES */
+
+@media (max-width: 600px) {
+
+    body.modo-administrador .admin-header-superior {
+        min-height: 70px;
+        padding: 12px 15px;
+        gap: 10px;
+    }
+
+    .admin-header-superior .admin-header-marca {
+        gap: 8px;
+    }
+
+    .admin-header-superior .admin-header-marca h2 {
+        font-size: 16px;
+        letter-spacing: 1px;
+    }
+
+    .admin-header-superior .admin-header-marca p {
+        font-size: 10px;
+    }
+
+    .admin-header-superior .admin-header-escudo {
+        width: 35px;
+        height: 35px;
+        font-size: 18px;
+    }
+
+    .admin-header-superior .admin-header-informacion {
+        display: none;
+    }
+
+    .admin-header-superior .admin-header-tienda {
+        display: none;
+    }
+
+    .admin-header-superior .admin-header-derecha {
+        gap: 10px;
+    }
+
+    .admin-header-superior .admin-header-avatar {
+        width: 35px;
+        height: 35px;
+        font-size: 16px;
+    }
+
+    .admin-header-superior .admin-header-salir span {
+        display: none;
+    }
+
+    .admin-header-superior .admin-header-salir {
+        padding: 10px;
+    }
+
+}

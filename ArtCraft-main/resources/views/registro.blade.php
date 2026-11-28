@@ -31,7 +31,7 @@
     <input type="email" id="email" name="email" value="{{ old('email') }}" placeholder="ejemplo@correo.com">
 
     <label for="tipo">Tipo de Usuario</label>
-    <select id="tipo" name="tipo">
+    <select id="tipo" name="tipo" required>
         <option value="artesano" @selected(old('tipo', request('tipo')) === 'artesano')>Artesano / Creador</option>
     </select>
 

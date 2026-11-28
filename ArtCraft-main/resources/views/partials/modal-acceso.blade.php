@@ -81,6 +81,6 @@
             </form>
         </div>
 
-        <p class="modal-acceso__nota" data-aviso-artesano hidden>Demostración: las credenciales no se validan con un servidor real.</p>
+        <p class="modal-acceso__nota" data-aviso-artesano hidden>Usa el correo de tu cuenta de artesano.</p>
     </div>
 </div>

@@ -33,8 +33,8 @@
                 <option value="artesano" @selected(old('tipo', request('tipo')) === 'artesano')>Artesano / Creador</option>
             </select>
 
-            <label for="usuario">Nombre de usuario o correo electrónico <span>*</span></label>
-            <input type="text" id="usuario" name="usuario" value="{{ old('usuario') }}">
+            <label for="usuario">Correo electrónico <span>*</span></label>
+            <input type="email" id="usuario" name="usuario" value="{{ old('usuario') }}" autocomplete="username" required>
 
             <label for="password">Contraseña <span>*</span></label>
             <div class="password-field">

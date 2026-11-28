@@ -3,10 +3,14 @@
 namespace Tests\Feature;
 
 use App\Http\Controllers\ArtesanoController;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class SubidaProductoWebTest extends TestCase
 {
+    use RefreshDatabase;
+
     public function test_invitado_no_puede_abrir_el_formulario_ni_enviar_un_producto(): void
     {
         $acceso = route('acceso', ['tipo' => 'artesano']);
@@ -18,7 +22,8 @@ class SubidaProductoWebTest extends TestCase
 
     public function test_cliente_no_puede_abrir_el_formulario_ni_enviar_un_producto(): void
     {
-        $this->withSession(['usuario' => ['rol' => 'cliente']]);
+        $cliente = User::factory()->create(['rol' => 'cliente']);
+        $this->post(route('cliente.login'), ['usuario' => $cliente->email, 'password' => 'password'])->assertRedirect();
 
         $this->get(route('subir-producto'))->assertForbidden();
         $this->post(route('guardar-producto'))->assertForbidden();
@@ -31,7 +36,9 @@ class SubidaProductoWebTest extends TestCase
             $controlador->shouldReceive('guardarProducto')->once()->andReturn(redirect()->route('subir-producto'));
         });
 
-        $this->withSession(['usuario' => ['rol' => 'artesano']]);
+        $artesano = User::factory()->create(['rol' => 'artesano']);
+        $this->post(route('login'), ['usuario' => $artesano->email, 'password' => 'password', 'tipo' => 'artesano'])
+            ->assertRedirect(route('perfil-artesano'));
 
         $this->get(route('subir-producto'))->assertOk();
         $this->post(route('guardar-producto'))->assertRedirect(route('subir-producto'));

@@ -19,6 +19,8 @@ class CuentaClienteWebTest extends TestCase
     {
         parent::setUp();
         Http::preventStrayRequests();
+        config(['services.artcraft_api.url' => 'http://127.0.0.1:8001/api']);
+        Http::fake(['http://127.0.0.1:8001/api/catalogo' => Http::response([])]);
     }
 
     private function datosRegistro(array $cambios = []): array
@@ -177,8 +179,13 @@ class CuentaClienteWebTest extends TestCase
     {
         $this->get(route('acceso', ['tipo' => 'artesano']))->assertOk();
         $this->get(route('registro', ['tipo' => 'artesano']))->assertOk();
-        $this->postJson(route('login'), ['usuario' => 'Artesano local', 'password' => 'demo', 'tipo' => 'artesano'])
-            ->assertOk()->assertJsonPath('rol', 'artesano');
+        $artesano = User::factory()->create(['name' => 'Artesano local', 'rol' => 'artesano']);
+        $this->postJson(route('login'), ['usuario' => $artesano->email, 'password' => 'incorrecta', 'tipo' => 'artesano'])
+            ->assertUnprocessable()->assertJsonValidationErrors('usuario');
+        $this->postJson(route('login'), ['usuario' => $artesano->email, 'password' => 'password', 'tipo' => 'artesano'])
+            ->assertOk()->assertJsonPath('rol', 'artesano')->assertJsonStructure(['csrf_token', 'redirect']);
+        $this->assertAuthenticatedAs($artesano, 'artesano');
+        $this->assertGuest('web');
         $this->get(route('mi-perfil'))->assertRedirect(route('perfil-artesano'));
         $this->putJson(route('mi-perfil.clave'))->assertForbidden();
 
@@ -187,11 +194,15 @@ class CuentaClienteWebTest extends TestCase
             ->assertSessionHas('usuario.nombre', 'Artesano local');
         $this->get(route('perfil-artesano'))->assertOk()->assertSee('Artesano local');
 
-        $this->from(route('perfil-artesano'))->post(route('salir'))->assertRedirect(route('perfil-artesano'));
+        $this->from(route('perfil-artesano'))->post(route('salir'))->assertRedirect(route('inicio'));
         $this->assertNull(session('usuario'));
+        $this->assertGuest('artesano');
         $this->postJson(route('registrar'), $this->datosRegistro(['tipo' => 'artesano']))
-            ->assertOk()->assertJsonPath('rol', 'artesano');
-        $this->assertDatabaseCount('users', 1);
+            ->assertCreated()->assertJsonPath('rol', 'artesano');
+        $nuevo = User::where('email', 'cliente@example.test')->sole();
+        $this->assertAuthenticatedAs($nuevo, 'artesano');
+        $this->assertTrue(Hash::check('Una-clave-42', $nuevo->password));
+        $this->assertSame('artesano', $nuevo->rol);
     }
 
     public function test_guardia_cliente_rechaza_credenciales_de_admin_y_artesano(): void
@@ -202,6 +213,43 @@ class CuentaClienteWebTest extends TestCase
                 ->assertUnprocessable()->assertJsonValidationErrors('usuario');
             $this->assertGuest('cliente');
         }
+    }
+
+    public function test_bloquear_una_cuenta_impide_ingresar_y_revoca_acceso_privado(): void
+    {
+        $cliente = $this->cliente();
+        $artesano = User::factory()->create(['rol' => 'artesano']);
+        $this->entrar($cliente);
+        $cliente->update(['bloqueado' => true]);
+        Auth::forgetGuards();
+        $this->get(route('mi-perfil'))->assertRedirect(route('cliente.acceso'));
+        $this->postJson(route('cliente.login'), ['usuario' => $cliente->email, 'password' => 'password'])
+            ->assertUnprocessable();
+
+        $this->post(route('login'), ['usuario' => $artesano->email, 'password' => 'password', 'tipo' => 'artesano'])
+            ->assertRedirect(route('perfil-artesano'));
+        $artesano->update(['bloqueado' => true]);
+        Auth::forgetGuards();
+        $this->postJson(route('guardar-producto'))->assertUnauthorized();
+        $this->postJson(route('login'), ['usuario' => $artesano->email, 'password' => 'password', 'tipo' => 'artesano'])
+            ->assertUnprocessable();
+    }
+
+    public function test_cerrar_el_panel_conserva_las_guardias_de_la_tienda(): void
+    {
+        $admin = User::factory()->create(['rol' => 'admin']);
+        $artesano = User::factory()->create(['rol' => 'artesano']);
+        $cliente = $this->cliente();
+        $this->post(route('admin.ingresar'), ['email' => $admin->email, 'password' => 'password'])
+            ->assertRedirect(route('admin.dashboard'));
+        $this->post(route('login'), ['usuario' => $artesano->email, 'password' => 'password', 'tipo' => 'artesano'])
+            ->assertRedirect(route('perfil-artesano'));
+        $this->entrar($cliente);
+        $this->post(route('admin.salir'))->assertRedirect(route('admin.login'));
+        $this->assertGuest('web');
+        $this->assertAuthenticatedAs($cliente, 'cliente');
+        $this->assertAuthenticatedAs($artesano, 'artesano');
+        $this->get(route('mi-perfil'))->assertOk();
     }
 
     public function test_perfil_solo_actualiza_la_cuenta_autenticada_y_valida_el_correo(): void
@@ -257,7 +305,6 @@ class CuentaClienteWebTest extends TestCase
     public function test_las_paginas_publicas_reflejan_una_sesion_revocada(): void
     {
         config(['services.artcraft_api.url' => 'http://127.0.0.1:8001/api']);
-        Http::fake(['http://127.0.0.1:8001/api/catalogo' => Http::response([])]);
         $cliente = $this->cliente();
         $this->entrar($cliente);
         $this->get(route('categorias'))->assertOk()->assertSee('data-autenticado="1"', false);

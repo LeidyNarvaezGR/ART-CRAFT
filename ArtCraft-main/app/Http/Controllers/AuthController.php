@@ -2,12 +2,17 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\User;
 use App\Services\ClienteSesion;
+use App\Support\DatosCliente;
 use App\Support\Notificaciones;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
 {
@@ -31,40 +36,49 @@ class AuthController extends Controller
             return $cliente->login($request, $sesion);
         }
 
+        DatosCliente::normalizarCorreo($request, 'usuario');
         $datos = $request->validate([
-            'usuario' => ['required', 'string'],
-            'password' => ['required', 'string'],
-            'tipo' => ['nullable', 'in:cliente,artesano'],
+            'usuario' => ['required', 'email', 'max:255'],
+            'password' => DatosCliente::reglasClaveActual(),
         ]);
 
-        $usuario = (string) $datos['usuario'];
-        $rol = $datos['tipo'] ?? 'cliente';
-        $email = filter_var($usuario, FILTER_VALIDATE_EMAIL) ? $usuario : null;
-        $nombre = $email ? ucfirst(strstr($usuario, '@', true)) : $usuario;
+        $guardia = Auth::guard('artesano');
+        if (! $guardia->attempt([
+            'email' => $datos['usuario'],
+            'password' => $datos['password'],
+            'rol' => 'artesano',
+            'bloqueado' => false,
+        ])) {
+            throw ValidationException::withMessages(['usuario' => 'El correo o la contraseña son incorrectos, o la cuenta no está disponible.']);
+        }
 
+        $usuario = $guardia->user();
         $sesion->cambiarAArtesano($request);
         $request->session()->put('usuario', [
-            'nombre' => $nombre,
-            'email' => $email,
-            'rol' => $rol,
+            'id' => $usuario->id,
+            'nombre' => $usuario->name,
+            'email' => $usuario->email,
+            'rol' => $usuario->rol,
         ]);
 
         Notificaciones::registrar(
             'cuenta',
             'Sesión iniciada',
-            'Ingresaste como '.$usuario.' ('.($rol === 'artesano' ? 'artesano' : 'cliente').').',
+            'Bienvenido a Art Craft, '.$usuario->name,
             route('inicio')
         );
 
         if ($request->expectsJson()) {
             return response()->json([
                 'ok' => true,
-                'usuario' => $usuario,
-                'rol' => $rol,
+                'usuario' => $usuario->name,
+                'rol' => $usuario->rol,
+                'redirect' => route('perfil-artesano'),
+                'csrf_token' => $request->session()->token(),
             ]);
         }
 
-        return back()->with('mensaje', 'Sesión iniciada correctamente (demo).');
+        return redirect()->route('perfil-artesano')->with('mensaje', 'Bienvenido artesano.');
     }
 
     public function registrar(Request $request, ClienteAuthController $cliente, ClienteSesion $sesion): RedirectResponse|JsonResponse
@@ -73,38 +87,52 @@ class AuthController extends Controller
             return $cliente->registrar($request, $sesion);
         }
 
+        DatosCliente::normalizarCorreo($request, 'email');
         $datos = $request->validate([
-            'nombre' => ['required', 'string', 'max:120'],
-            'email' => ['required', 'email'],
-            'password' => ['required', 'min:8'],
-            'tipo' => ['nullable', 'in:cliente,artesano'],
+            'nombre' => DatosCliente::reglasNombre(),
+            'email' => ['required', 'email', 'max:255', 'unique:users,email'],
+            'password' => [...DatosCliente::reglasClaveActual(), 'min:8'],
         ]);
 
-        $rol = $datos['tipo'] ?? 'cliente';
+        try {
+            $usuario = User::create([
+                'name' => $datos['nombre'],
+                'email' => $datos['email'],
+                'password' => $datos['password'],
+                'rol' => 'artesano',
+            ]);
+        } catch (UniqueConstraintViolationException) {
+            throw ValidationException::withMessages(['email' => 'Ese correo electrónico ya está registrado.']);
+        }
+
+        Auth::guard('artesano')->login($usuario);
 
         $sesion->cambiarAArtesano($request);
         $request->session()->put('usuario', [
-            'nombre' => $datos['nombre'],
-            'email' => $datos['email'],
-            'rol' => $rol,
+            'id' => $usuario->id,
+            'nombre' => $usuario->name,
+            'email' => $usuario->email,
+            'rol' => $usuario->rol,
         ]);
 
         Notificaciones::registrar(
             'cuenta',
             'Cuenta creada',
-            'Tu cuenta de Art Craft quedó lista, '.$datos['nombre'].' ('.($rol === 'artesano' ? 'artesano' : 'cliente').').',
+            'Tu cuenta de Art Craft quedó lista.',
             route('inicio')
         );
 
         if ($request->expectsJson()) {
             return response()->json([
                 'ok' => true,
-                'usuario' => $datos['nombre'],
-                'rol' => $rol,
-            ]);
+                'usuario' => $usuario->name,
+                'rol' => $usuario->rol,
+                'redirect' => route('perfil-artesano'),
+                'csrf_token' => $request->session()->token(),
+            ], 201);
         }
 
-        return back()->with('mensaje', 'Cuenta creada correctamente (demo).');
+        return redirect()->route('perfil-artesano')->with('mensaje', 'Cuenta de artesano creada correctamente.');
     }
 
     public function salir(Request $request, ClienteAuthController $cliente, ClienteSesion $sesion): RedirectResponse
@@ -113,13 +141,11 @@ class AuthController extends Controller
             return $cliente->salir($request, $sesion);
         }
 
-        $request->session()->forget(['usuario', 'artesano_sesion_anterior']);
+        Auth::guard('artesano')->logoutCurrentDevice();
+        $sesion->cerrarProyeccionArtesano($request);
+        $request->session()->regenerate(true);
 
-        if ($usuario = $sesion->usuario($request)) {
-            Notificaciones::limpiar();
-            $sesion->actualizar($request, $usuario);
-        }
-
-        return back()->with('mensaje', 'Sesión cerrada.');
+        return redirect()->route('inicio')
+            ->with('mensaje', 'Sesión cerrada.');
     }
 }

@@ -38,6 +38,10 @@ return [
     */
 
     'guards' => [
+        'artesano' => [
+            'driver' => 'session',
+            'provider' => 'users',
+        ],
         'cliente' => [
             'driver' => 'session',
             'provider' => 'users',
