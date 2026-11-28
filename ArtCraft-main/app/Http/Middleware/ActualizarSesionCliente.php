@@ -5,7 +5,6 @@ namespace App\Http\Middleware;
 use App\Services\ClienteSesion;
 use Closure;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
 
 class ActualizarSesionCliente
@@ -21,7 +20,7 @@ class ActualizarSesionCliente
             }
 
             if ($rol === 'artesano' && ! $sesion->artesanoActivo($request)) {
-                Auth::guard('artesano')->logoutCurrentDevice();
+                $sesion->guardiaArtesano->logoutCurrentDevice();
                 $sesion->cerrarProyeccionArtesano($request);
                 $request->session()->regenerate(true);
             }

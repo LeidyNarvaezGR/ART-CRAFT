@@ -11,10 +11,12 @@ use Illuminate\Support\Facades\Auth;
 class ClienteSesion
 {
     public readonly SessionGuard $guard;
+    public readonly SessionGuard $guardiaArtesano;
 
     public function __construct()
     {
         $this->guard = Auth::guard('cliente');
+        $this->guardiaArtesano = Auth::guard('artesano');
     }
 
     public function usuario(Request $request): ?User
@@ -81,7 +83,7 @@ class ClienteSesion
 
     public function artesanoActivo(Request $request): ?User
     {
-        $artesano = Auth::guard('artesano')->user();
+        $artesano = $this->guardiaArtesano->user();
 
         return $artesano?->rol === 'artesano'
             && ! $artesano->bloqueado
@@ -112,7 +114,7 @@ class ClienteSesion
         if ($request->session()->get('usuario.rol') === 'cliente') {
             $this->limpiarCliente($request);
 
-            $identidad = Auth::guard('artesano')->user();
+            $identidad = $this->guardiaArtesano->user();
 
             if (is_array($artesano)
                 && $identidad?->rol === 'artesano'

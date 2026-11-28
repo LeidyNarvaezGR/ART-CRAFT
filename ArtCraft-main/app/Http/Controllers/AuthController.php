@@ -11,7 +11,6 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
@@ -42,7 +41,7 @@ class AuthController extends Controller
             'password' => DatosCliente::reglasClaveActual(),
         ]);
 
-        $guardia = Auth::guard('artesano');
+        $guardia = $sesion->guardiaArtesano;
         if (! $guardia->attempt([
             'email' => $datos['usuario'],
             'password' => $datos['password'],
@@ -105,7 +104,7 @@ class AuthController extends Controller
             throw ValidationException::withMessages(['email' => 'Ese correo electrónico ya está registrado.']);
         }
 
-        Auth::guard('artesano')->login($usuario);
+        $sesion->guardiaArtesano->login($usuario);
 
         $sesion->cambiarAArtesano($request);
         $request->session()->put('usuario', [
@@ -141,7 +140,7 @@ class AuthController extends Controller
             return $cliente->salir($request, $sesion);
         }
 
-        Auth::guard('artesano')->logoutCurrentDevice();
+        $sesion->guardiaArtesano->logoutCurrentDevice();
         $sesion->cerrarProyeccionArtesano($request);
         $request->session()->regenerate(true);
 
