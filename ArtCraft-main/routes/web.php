@@ -89,10 +89,9 @@ Route::post('/admin/login', [AdminController::class, 'ingresar'])
 Route::middleware('auth.admin')->group(function () {
 
     // Dashboard
-    Route::get('/admin/dashboard', function () {
-        return view('admin.dashboard');
-    })->name('admin.dashboard');
-
+    Route::get('/admin/dashboard', [
+    AdminController::class, 'dashboard'
+    ])->name('admin.dashboard');
     // Perfil
     Route::get('/admin/perfil', function () {
         return view('admin.perfil');
@@ -115,3 +114,38 @@ Route::middleware('auth.admin')->group(function () {
 Route::post('/chatbot/mensaje', [ChatbotController::class, 'mensaje'])
     ->middleware('throttle:20,1')
     ->name('chatbot.mensaje');
+
+Route::get('/admin/usuarios', [
+    AdminController::class, 'usuarios'
+])->name('admin.usuarios');
+
+Route::patch('/admin/usuarios/{id}/bloquear', [
+    AdminController::class, 'bloquear'
+])->name('admin.usuarios.bloquear');
+
+Route::patch('/admin/usuarios/{id}/desbloquear', [
+    AdminController::class, 'desbloquear'
+])->name('admin.usuarios.desbloquear');
+
+Route::get('/admin/pedidos', [
+    AdminController::class, 'pedidos'
+])->name('admin.pedidos');
+
+Route::get('/admin/perfil', [
+    AdminController::class, 'perfil'
+])->name('admin.perfil');
+
+Route::put('/admin/perfil', [
+    AdminController::class, 'actualizarPerfil'
+])->name('admin.perfil.actualizar');
+
+Route::put('/admin/password', [
+    AdminController::class, 'cambiarPassword'
+])->name('admin.password');
+Route::get('/admin/reportes', [
+    AdminController::class, 'reportes'
+])->name('admin.reportes');
+
+Route::get('/admin/reportes/exportar', [
+    AdminController::class, 'exportarReportes'
+])->name('admin.reportes.exportar');

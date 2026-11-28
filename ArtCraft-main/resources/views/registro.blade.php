@@ -31,10 +31,16 @@
     <input type="email" id="email" name="email" value="{{ old('email') }}" placeholder="ejemplo@correo.com">
 
     <label for="tipo">Tipo de Usuario</label>
-    <select id="tipo" name="tipo">
-        <option value="cliente">Cliente / Comprador</option>
-        <option value="artesano">Artesano / Creador</option>
-    </select>
+
+<select id="tipo" name="tipo" required>
+    <option value="cliente" @selected(old('tipo') === 'cliente')>
+        Cliente / Comprador
+    </option>
+
+    <option value="artesano" @selected(old('tipo') === 'artesano')>
+        Artesano / Creador
+    </option>
+</select>
 
     <label for="password">Contraseña</label>
     <input type="password" id="password" name="password" placeholder="Mínimo 8 caracteres">
