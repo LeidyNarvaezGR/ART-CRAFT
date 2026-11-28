@@ -11,6 +11,8 @@ class Orden extends Model
 {
     use HasFactory;
 
+    protected $table = 'ordenes';
+
     protected $fillable = [
         'usuario_id',
         'nombre_cliente',
@@ -24,10 +26,6 @@ class Orden extends Model
         'total',
         'moneda',
         'estado',
-        'wompi_transaction_id',
-        'wompi_status',
-        'metodo_pago',
-        'respuesta_wompi',
     ];
 
     protected function casts(): array

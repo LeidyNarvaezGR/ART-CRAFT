@@ -31,9 +31,8 @@
     <input type="email" id="email" name="email" value="{{ old('email') }}" placeholder="ejemplo@correo.com">
 
     <label for="tipo">Tipo de Usuario</label>
-    <select id="tipo" name="tipo">
-        <option value="cliente">Cliente / Comprador</option>
-        <option value="artesano">Artesano / Creador</option>
+    <select id="tipo" name="tipo" required>
+        <option value="artesano" @selected(old('tipo', request('tipo')) === 'artesano')>Artesano / Creador</option>
     </select>
 
     <label for="password">Contraseña</label>
@@ -41,6 +40,7 @@
 
     <button type="submit">Registrarse</button>
 
-    <p>¿Ya tienes una cuenta? <a href="{{ route('acceso') }}">Inicia sesión aquí</a></p>
+    <p>¿Ya tienes una cuenta? <a href="{{ route('acceso', ['tipo' => 'artesano']) }}">Inicia sesión aquí</a></p>
+    <p><a href="{{ route('cliente.registro') }}">Crear cuenta de cliente</a></p>
 </form>
 @endsection

@@ -4,77 +4,69 @@ export default function Destacados({
     productos,
     opciones,
     categoria,
+    seleccion,
     onCategoria,
     onLimpiar,
     hayFiltros,
-    total,
-    esCategoria,
-    cargando,
+    modo,
+    catalogoDisponible,
     carrito,
     urls,
 }) {
-    const rutas = {
-        Mochilas: urls.categorias,
-        'Bisutería': urls.categorias,
-        Cerámica: urls.categorias,
-        Máscaras: urls.categorias,
-    };
+    const esCategoria = modo === 'categoria';
+    const esDestacados = modo === 'destacados';
+    const titulo = esCategoria ? categoria : esDestacados ? 'Productos destacados' : 'Catálogo de productos';
+    const mensajeVacio = esCategoria
+        ? `Todavía no hay productos en ${categoria}.`
+        : esDestacados && opciones.length > 2
+            ? 'Todavía no hay productos marcados como destacados.'
+            : 'Todavía no hay productos en el catálogo.';
 
     return (
         <section className="destacados" id="destacados">
-            <h2>{esCategoria ? categoria : 'Destacados del mes'}</h2>
-            <p className="intro-destacados">
-                {esCategoria
-                    ? `Piezas artesanales de ${categoria.toLowerCase()} hechas a mano por nuestras artesanas.`
-                    : 'Descubre las piezas artesanales más admiradas por nuestros visitantes.'}
-            </p>
+            <h2>{titulo}</h2>
+            <p className="intro-destacados">Explora el catálogo de artesanías.</p>
 
-            <div className="filtros-categoria">
-                {opciones.map((nombre) => (
-                    <button
-                        key={nombre}
-                        type="button"
-                        className={`chip ${categoria === nombre ? 'activo' : ''}`}
-                        onClick={() => onCategoria(nombre)}
-                    >
-                        {nombre}
-                    </button>
-                ))}
+            {catalogoDisponible && (
+                <div className="filtros-categoria" role="group" aria-label="Filtrar productos">
+                    {opciones.map(({ id, nombre }) => (
+                        <button
+                            key={id}
+                            type="button"
+                            className={`chip ${seleccion === id ? 'activo' : ''}`}
+                            aria-pressed={seleccion === id}
+                            onClick={() => onCategoria(id)}
+                        >
+                            {nombre}
+                        </button>
+                    ))}
 
-                <span className="contador-carrito-resumen">
-                    <i className="fa-solid fa-cart-shopping"></i> {carrito.total} en el carrito
-                </span>
-            </div>
+                    <span className="contador-carrito-resumen">
+                        <i className="fa-solid fa-cart-shopping"></i> {carrito.total} en el carrito
+                    </span>
+                </div>
+            )}
 
-            {cargando ? (
-                <div className="sin-resultados">
-                    <i className="fa-solid fa-spinner fa-spin"></i>
-                    <p>Cargando productos…</p>
+            {carrito.mensaje && (
+                <p className="alerta" role={carrito.error ? 'alert' : 'status'}>{carrito.mensaje}</p>
+            )}
+
+            {!catalogoDisponible ? (
+                <div className="sin-resultados" role="status">
+                    <p>El catálogo no está disponible en este momento. Inténtalo de nuevo en unos minutos.</p>
                 </div>
             ) : productos.length === 0 ? (
-                <div className="sin-resultados">
+                <div className="sin-resultados" role="status">
                     <i className="fa-solid fa-magnifying-glass"></i>
-                    <p>
-                        {esCategoria
-                            ? `No hay productos para mostrar en ${categoria}.`
-                            : 'No hay productos que coincidan con la búsqueda.'}
-                    </p>
-                    <button type="button" className="boton-chico boton-principal" onClick={onLimpiar}>
-                        {esCategoria ? 'Ver los destacados' : 'Quitar filtros'}
-                    </button>
-                    {esCategoria && (
-                        <a href={rutas[categoria] || urls.categorias} className="boton-chico boton-principal">
-                            Ir al catálogo
-                        </a>
-                    )}
+                    <p>{mensajeVacio}</p>
                 </div>
             ) : (
                 <>
-                    <p className="conteo-productos">
-                        Mostrando {productos.length} de {total} productos
+                    <p className="conteo-productos" aria-live="polite">
+                        {productos.length} {productos.length === 1 ? 'producto' : 'productos'}
                         {hayFiltros && (
                             <button type="button" className="enlace-limpiar" onClick={onLimpiar}>
-                                Quitar filtros
+                                Quitar filtro
                             </button>
                         )}
                     </p>
@@ -84,9 +76,9 @@ export default function Destacados({
                             <ProductoCard
                                 key={producto.id}
                                 producto={producto}
-                                agregado={carrito.yaAgregado(producto.id)}
+                                ocupado={carrito.ocupado}
                                 onAgregar={carrito.agregar}
-                                urlCarrito={urls.carrito}
+                                imagenAlternativa={`${urls.base}/imagenes/sin-imagen.png`}
                             />
                         ))}
                     </div>

@@ -175,8 +175,10 @@
 @endpush
 
 @section('contenido')
+
 <section class="artisan-banner{{ $esArtesano ? ' artesano-propio' : '' }}">
-    @if ($perfil?->portada_url || ! $esArtesano)
+
+    @if ($perfil?->portada_url || !$esArtesano)
         <img
             src="{{ $perfil?->portada_url ?: asset('imagenes/perfilArtesano2.jpg') }}"
             alt=""
@@ -187,16 +189,25 @@
     <div class="banner-capa"></div>
 
     <div class="banner-content">
-        <p class="banner-etiqueta">{{ $esArtesano ? 'Tu perfil de artesano' : 'Perfil de muestra' }}</p>
+
+        <p class="banner-etiqueta">
+            {{ $esArtesano ? 'Tu perfil de artesano' : 'Perfil de muestra' }}
+        </p>
+
         <h1>Perfil del Artesano</h1>
 
         @if ($esArtesano)
             <div class="artesano-avatar">
+
                 @if ($perfil?->foto_url)
-                    <img src="{{ $perfil->foto_url }}" alt="Foto de {{ $nombre }}">
+                    <img src="{{ $perfil->foto_url }}"
+                         alt="Foto de {{ $nombre }}">
                 @else
-                    <span aria-hidden="true">{{ mb_strtoupper(mb_substr($nombre, 0, 1)) }}</span>
+                    <span aria-hidden="true">
+                        {{ mb_strtoupper(mb_substr($nombre, 0, 1)) }}
+                    </span>
                 @endif
+
             </div>
         @endif
 
@@ -204,7 +215,10 @@
 
         <p class="artisan-location">
             <i class="fa-solid fa-location-dot" aria-hidden="true"></i>
-            {{ $esArtesano ? ($perfil?->ubicacion ?: 'Ubicación por indicar') : 'Artesana de Nariño' }}
+
+            {{ $esArtesano
+                ? ($perfil?->ubicacion ?: 'Ubicación por indicar')
+                : 'Artesana de Nariño' }}
         </p>
 
         @if ($email)
@@ -213,38 +227,54 @@
                 {{ $email }}
             </p>
         @endif
+
     </div>
 
-    @if (! $esArtesano)
+    @if (!$esArtesano)
         <img
             src="{{ asset('imagenes/Artesana.png') }}"
             alt="Foto de {{ $nombre }}"
             class="banner-retrato"
         >
     @endif
+
 </section>
 
 <main class="info-container">
+
     <section class="about-me">
+
         <h3>Sobre mí</h3>
 
         @if ($esArtesano)
-            <p class="description">{{ $perfil?->biografia ?: 'Agrega una biografía para contar tu historia.' }}</p>
+
+            <p class="description">
+                {{ $perfil?->biografia ?: 'Agrega una biografía para contar tu historia.' }}
+            </p>
 
             @if ($perfil?->anios_oficio !== null)
                 <ul class="datos-artesana">
                     <li>
                         <i class="fa-solid fa-calendar-days" aria-hidden="true"></i>
-                        {{ $perfil->anios_oficio }} {{ (int) $perfil->anios_oficio === 1 ? 'año' : 'años' }} de oficio
+
+                        {{ $perfil->anios_oficio }}
+
+                        {{ (int) $perfil->anios_oficio === 1 ? 'año' : 'años' }}
+
+                        de oficio
                     </li>
                 </ul>
             @endif
 
             @if (session('mensaje'))
-                <p class="artesano-aviso" role="status">{{ session('mensaje') }}</p>
+                <p class="artesano-aviso" role="status">
+                    {{ session('mensaje') }}
+                </p>
             @endif
 
-            <details class="artesano-editor" @if ($errors->any()) open @endif>
+            <details class="artesano-editor"
+                     @if ($errors->any()) open @endif>
+
                 <summary class="artesano-boton">
                     <i class="fa-solid fa-pen" aria-hidden="true"></i>
                     Editar perfil
@@ -256,140 +286,266 @@
                     enctype="multipart/form-data"
                     data-turbo="false"
                 >
+
                     @csrf
 
                     @if ($errors->any())
                         <ul class="artesano-errores" role="alert">
+
                             @foreach ($errors->all() as $error)
                                 <li>{{ $error }}</li>
                             @endforeach
+
                         </ul>
                     @endif
 
                     <div class="artesano-campo">
-                        <label for="perfil-biografia">Biografía</label>
-                        <textarea id="perfil-biografia" name="biografia" rows="5"
-                                  maxlength="2000">{{ old('biografia', $perfil?->biografia) }}</textarea>
+
+                        <label for="perfil-biografia">
+                            Biografía
+                        </label>
+
+                        <textarea
+                            id="perfil-biografia"
+                            name="biografia"
+                            rows="5"
+                            maxlength="2000"
+                        >{{ old('biografia', $perfil?->biografia) }}</textarea>
+
                     </div>
 
                     <div class="artesano-campo">
-                        <label for="perfil-ubicacion">Ubicación</label>
-                        <input id="perfil-ubicacion" name="ubicacion" type="text" maxlength="120"
-                               value="{{ old('ubicacion', $perfil?->ubicacion) }}">
+
+                        <label for="perfil-ubicacion">
+                            Ubicación
+                        </label>
+
+                        <input
+                            id="perfil-ubicacion"
+                            name="ubicacion"
+                            type="text"
+                            maxlength="120"
+                            value="{{ old('ubicacion', $perfil?->ubicacion) }}"
+                        >
+
                     </div>
 
                     <div class="artesano-campo">
-                        <label for="perfil-anios">Años de oficio</label>
-                        <input id="perfil-anios" name="anios_oficio" type="number" min="0" max="100"
-                               value="{{ old('anios_oficio', $perfil?->anios_oficio) }}">
+
+                        <label for="perfil-anios">
+                            Años de oficio
+                        </label>
+
+                        <input
+                            id="perfil-anios"
+                            name="anios_oficio"
+                            type="number"
+                            min="0"
+                            max="100"
+                            value="{{ old('anios_oficio', $perfil?->anios_oficio) }}"
+                        >
+
                     </div>
 
                     <div class="artesano-imagenes">
+
                         <div class="artesano-campo">
-                            <label for="perfil-foto">Foto de perfil</label>
+
+                            <label for="perfil-foto">
+                                Foto de perfil
+                            </label>
 
                             @if ($perfil?->foto_url)
-                                <img src="{{ $perfil->foto_url }}" alt="Foto de perfil actual">
+                                <img
+                                    src="{{ $perfil->foto_url }}"
+                                    alt="Foto de perfil actual"
+                                >
                             @endif
 
-                            <input id="perfil-foto" name="foto" type="file"
-                                   accept="image/jpeg,image/png,image/webp"
-                                   aria-describedby="perfil-formatos">
+                            <input
+                                id="perfil-foto"
+                                name="foto"
+                                type="file"
+                                accept="image/jpeg,image/png,image/webp"
+                                aria-describedby="perfil-formatos"
+                            >
+
                         </div>
 
                         <div class="artesano-campo">
-                            <label for="perfil-portada">Portada</label>
+
+                            <label for="perfil-portada">
+                                Portada
+                            </label>
 
                             @if ($perfil?->portada_url)
-                                <img src="{{ $perfil->portada_url }}" alt="Portada actual">
+                                <img
+                                    src="{{ $perfil->portada_url }}"
+                                    alt="Portada actual"
+                                >
                             @endif
 
-                            <input id="perfil-portada" name="portada" type="file"
-                                   accept="image/jpeg,image/png,image/webp"
-                                   aria-describedby="perfil-formatos">
+                            <input
+                                id="perfil-portada"
+                                name="portada"
+                                type="file"
+                                accept="image/jpeg,image/png,image/webp"
+                                aria-describedby="perfil-formatos"
+                            >
+
                         </div>
+
                     </div>
 
-                    <small id="perfil-formatos">JPG, PNG o WebP. Hasta 4 MB por imagen.</small>
+                    <small id="perfil-formatos">
+                        JPG, PNG o WebP. Hasta 4 MB por imagen.
+                    </small>
 
                     <button class="artesano-boton" type="submit">
+
                         <i class="fa-solid fa-check" aria-hidden="true"></i>
+
                         Guardar cambios
+
                     </button>
+
                 </form>
+
             </details>
+
         @else
+
             <div class="highlight-box">
                 <h4>Aprendimos de nuestros ancestros...</h4>
             </div>
 
             <p class="description">
-                Llevo más de 30 años creando artesanías que cuentan la historia de mi tierra.
-                Cada pieza se teje y se modela a mano, con técnicas que me enseñaron mi madre
+                Llevo más de 30 años creando artesanías que cuentan
+                la historia de mi tierra. Cada pieza se teje y se
+                modela a mano, con técnicas que me enseñaron mi madre
                 y mi abuela en los talleres familiares de Nariño.
             </p>
 
             <ul class="datos-artesana">
-                <li><i class="fa-solid fa-basket-shopping" aria-hidden="true"></i> 24 piezas publicadas</li>
-                <li><i class="fa-solid fa-star" aria-hidden="true"></i> 4.9 de valoración</li>
-                <li><i class="fa-solid fa-calendar-days" aria-hidden="true"></i> 30 años de oficio</li>
+
+                <li>
+                    <i class="fa-solid fa-basket-shopping" aria-hidden="true"></i>
+                    24 piezas publicadas
+                </li>
+
+                <li>
+                    <i class="fa-solid fa-star" aria-hidden="true"></i>
+                    4.9 de valoración
+                </li>
+
+                <li>
+                    <i class="fa-solid fa-calendar-days" aria-hidden="true"></i>
+                    30 años de oficio
+                </li>
+
             </ul>
+
         @endif
+
     </section>
 
     <section class="creations">
+
         <h3>Mis artesanías</h3>
 
         @if ($esArtesano)
+
             <div class="artesano-publicar">
-                <a class="artesano-boton" href="{{ route('subir-producto') }}">
+
+                <a class="artesano-boton"
+                   href="{{ route('subir-producto') }}">
+
                     <i class="fa-solid fa-plus" aria-hidden="true"></i>
+
                     Publicar artesanía
+
                 </a>
+
             </div>
 
             @if ($productos->isEmpty())
-                <p class="description">Aún no tienes artesanías en tu perfil.</p>
+
+                <p class="description">
+                    Aún no tienes artesanías en tu perfil.
+                </p>
+
             @else
+
                 <div class="artesano-productos">
+
                     @foreach ($productos as $producto)
+
                         <figure class="artesano-producto">
+
                             @if ($producto->cloudinary_imagen_url)
+
                                 <img
                                     src="{{ $producto->cloudinary_imagen_url }}"
                                     alt="{{ $producto->nombre }}"
                                     loading="lazy"
                                 >
+
                             @endif
 
                             <figcaption>
-                                <strong>{{ $producto->nombre }}</strong>
-                                <span>${{ number_format((float) $producto->precio, 0, ',', '.') }} COP</span>
+
+                                <strong>
+                                    {{ $producto->nombre }}
+                                </strong>
+
+                                <span>
+                                    ${{ number_format((float) $producto->precio, 0, ',', '.') }} COP
+                                </span>
+
                             </figcaption>
+
                         </figure>
+
                     @endforeach
+
                 </div>
+
             @endif
+
         @else
+
             <div class="creations-grid">
+
                 <figure>
-                    <img src="{{ asset('imagenes/Mochila.jpg') }}" alt="Mochila">
+                    <img src="{{ asset('imagenes/Mochila.jpg') }}"
+                         alt="Mochila">
                     <figcaption>Mochila wayuu</figcaption>
                 </figure>
+
                 <figure>
-                    <img src="{{ asset('imagenes/platos.jpg') }}" alt="Platos de cerámica">
+                    <img src="{{ asset('imagenes/platos.jpg') }}"
+                         alt="Platos de cerámica">
                     <figcaption>Platos</figcaption>
                 </figure>
+
                 <figure>
-                    <img src="{{ asset('imagenes/Jarron.jpg') }}" alt="Jarrón">
+                    <img src="{{ asset('imagenes/Jarron.jpg') }}"
+                         alt="Jarrón">
                     <figcaption>Jarrón</figcaption>
                 </figure>
+
                 <figure>
-                    <img src="{{ asset('imagenes/Olla.jpg') }}" alt="Olla de barro">
+                    <img src="{{ asset('imagenes/Olla.jpg') }}"
+                         alt="Olla de barro">
                     <figcaption>Olla</figcaption>
                 </figure>
+
             </div>
+
         @endif
+
     </section>
+
 </main>
+
 @endsection

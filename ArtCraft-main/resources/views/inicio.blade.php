@@ -10,9 +10,12 @@
 @section('contenido-completo')
 <div
     id="artcraft-inicio"
+    data-catalogo-disponible="{{ $catalogoDisponible ? 'true' : 'false' }}"
+    data-productos="{{ json_encode($productos, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) }}"
     data-destacados="{{ json_encode($destacados, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) }}"
     data-categorias="{{ json_encode($categorias, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) }}"
     data-urls="{{ json_encode($urls, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) }}"
+    data-carrito-total="{{ array_sum(session('carrito', [])) }}"
     data-carrito-ids="{{ json_encode(array_keys(session('carrito', [])), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) }}"
     data-notificaciones="{{ (int) $notificacionesPendientes }}"
 >

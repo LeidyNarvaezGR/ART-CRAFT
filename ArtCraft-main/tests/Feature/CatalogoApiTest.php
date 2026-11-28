@@ -4,17 +4,19 @@ namespace Tests\Feature;
 
 use App\Models\Producto;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\SimulaCatalogoLocal;
 use Tests\TestCase;
 
 class CatalogoApiTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabase, SimulaCatalogoLocal;
 
     protected function setUp(): void
     {
         parent::setUp();
 
         $this->seed();
+        $this->simularCatalogoLocal();
     }
 
     public function test_devuelve_los_productos_de_la_categoria_pedida(): void

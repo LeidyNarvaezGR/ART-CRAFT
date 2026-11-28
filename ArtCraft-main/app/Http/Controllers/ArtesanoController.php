@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Producto;
+use App\Models\User;
+use App\Services\ClienteSesion;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -11,10 +13,26 @@ use Illuminate\Support\Facades\Storage;
 
 class ArtesanoController extends Controller
 {
-    public function perfil(Request $request): View
+    private function obtenerArtesano(): User
     {
-        $cuenta = $request->user();
-        $esArtesano = $cuenta?->rol === 'artesano';
+        $cuenta = app(ClienteSesion::class)->guardiaArtesano->user();
+
+        abort_unless(
+            $cuenta && $cuenta->rol === 'artesano' && !$cuenta->bloqueado,
+            403,
+            'Debes iniciar sesión como artesano.'
+        );
+
+        return $cuenta;
+    }
+
+    public function perfil(): View
+    {
+        $cuenta = app(ClienteSesion::class)->guardiaArtesano->user();
+
+        $esArtesano = $cuenta
+            && $cuenta->rol === 'artesano'
+            && !$cuenta->bloqueado;
 
         $perfil = $esArtesano
             ? DB::table('perfiles_artesanos')
@@ -34,14 +52,15 @@ class ArtesanoController extends Controller
             'nombre' => $esArtesano ? $cuenta->name : 'María Gómez',
             'email' => $esArtesano ? $cuenta->email : null,
             'perfil' => $perfil,
+            'artesano' => $esArtesano ? $cuenta : null,
             'productos' => $productos,
+            'imagenes' => [],
         ]);
     }
 
     public function actualizarPerfil(Request $request): RedirectResponse
     {
-        $cuenta = $request->user();
-        abort_unless($cuenta?->rol === 'artesano', 403);
+        $cuenta = $this->obtenerArtesano();
 
         $datos = $request->validate([
             'biografia' => ['nullable', 'string', 'max:2000'],
@@ -57,7 +76,8 @@ class ArtesanoController extends Controller
 
         try {
             foreach (['foto', 'portada'] as $campo) {
-                if (! $request->hasFile($campo)) {
+
+                if (!$request->hasFile($campo)) {
                     continue;
                 }
 
@@ -67,10 +87,13 @@ class ArtesanoController extends Controller
                 );
 
                 if ($ruta === false) {
-                    throw new \RuntimeException('No se pudo guardar el archivo: '.$campo);
+                    throw new \RuntimeException(
+                        'No se pudo guardar el archivo: '.$campo
+                    );
                 }
 
                 $archivosNuevos[] = $ruta;
+
                 $datos[$campo.'_url'] = '/storage/'.$ruta;
                 $datos[$campo.'_public_id'] = null;
             }
@@ -80,13 +103,15 @@ class ArtesanoController extends Controller
             DB::table('perfiles_artesanos')->upsert(
                 [[
                     'user_id' => $cuenta->id,
-                    'created_at' => $datos['updated_at'],
+                    'created_at' => now(),
                     ...$datos,
                 ]],
                 ['user_id'],
                 array_keys($datos)
             );
+
         } catch (\Throwable $error) {
+
             report($error);
 
             if ($archivosNuevos !== []) {
@@ -94,7 +119,7 @@ class ArtesanoController extends Controller
             }
 
             return back()->withInput()->withErrors([
-                'perfil' => 'No se pudo guardar el perfil. Vuelve a seleccionar las imágenes e intenta de nuevo.',
+                'perfil' => 'No se pudo guardar el perfil. Intenta nuevamente.',
             ]);
         }
 
@@ -102,8 +127,31 @@ class ArtesanoController extends Controller
             ->with('mensaje', 'Tu perfil se actualizó correctamente.');
     }
 
+    public function actualizarFoto(Request $request): RedirectResponse
+    {
+        $this->obtenerArtesano();
+
+        $request->validate([
+            'foto_perfil' => [
+                'required',
+                'image',
+                'mimes:jpg,jpeg,png,webp',
+                'max:4096'
+            ],
+        ]);
+
+        $request->files->set(
+            'foto',
+            $request->file('foto_perfil')
+        );
+
+        return $this->actualizarPerfil($request);
+    }
+
     public function subirProducto(): View
     {
+        $this->obtenerArtesano();
+
         return view('subir-producto', [
             'cloudinaryConfigurado' => false,
         ]);
@@ -111,27 +159,35 @@ class ArtesanoController extends Controller
 
     public function guardarProducto(Request $request): RedirectResponse
     {
-        $cuenta = $request->user();
-        abort_unless($cuenta?->rol === 'artesano', 403);
+        $cuenta = $this->obtenerArtesano();
 
         $datos = $request->validate([
             'nombre' => ['required', 'string', 'max:120'],
             'categoria' => ['required', 'string', 'max:60'],
-            'precio' => ['required', 'numeric', 'min:1'],
+            'precio' => ['required', 'integer', 'min:1'],
             'descripcion' => ['required', 'string', 'max:1000'],
-            'imagen' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
+            'imagen' => [
+                'required',
+                'image',
+                'mimes:jpg,jpeg,png,webp',
+                'max:4096'
+            ],
         ]);
 
         $archivo = $request->file('imagen');
         $ruta = null;
 
         try {
-            if ($archivo) {
-                $ruta = $archivo->store('productos/'.$cuenta->id, 'public');
 
-                if ($ruta === false) {
-                    throw new \RuntimeException('No se pudo guardar la imagen del producto.');
-                }
+            $ruta = $archivo->store(
+                'productos/'.$cuenta->id,
+                'public'
+            );
+
+            if ($ruta === false) {
+                throw new \RuntimeException(
+                    'No se pudo guardar la imagen.'
+                );
             }
 
             $producto = new Producto([
@@ -139,16 +195,19 @@ class ArtesanoController extends Controller
                 'descripcion' => $datos['descripcion'],
                 'categoria' => $datos['categoria'],
                 'precio' => (int) $datos['precio'],
-                'imagen' => $archivo?->getClientOriginalName(),
+                'imagen' => $archivo->getClientOriginalName(),
                 'ruta_detalle' => 'mostrar-producto',
                 'destacado' => false,
             ]);
 
             $producto->user_id = $cuenta->id;
             $producto->cloudinary_public_id = null;
-            $producto->cloudinary_imagen_url = $ruta ? '/storage/'.$ruta : null;
+            $producto->cloudinary_imagen_url = '/storage/'.$ruta;
+
             $producto->save();
+
         } catch (\Throwable $error) {
+
             report($error);
 
             if ($ruta) {
@@ -156,11 +215,35 @@ class ArtesanoController extends Controller
             }
 
             return back()->withInput()->withErrors([
-                'imagen' => 'No se pudo publicar la artesanía. Si elegiste una imagen, selecciónala de nuevo e inténtalo.',
+                'imagen' => 'No se pudo publicar la artesanía.',
             ]);
         }
 
         return redirect()->route('perfil-artesano')
             ->with('mensaje', 'Artesanía publicada: '.$producto->nombre.'.');
+    }
+
+    public function misProductos(): RedirectResponse
+    {
+        $this->obtenerArtesano();
+
+        return redirect()->route('perfil-artesano');
+    }
+
+    public function editarProducto($id): RedirectResponse
+    {
+        abort(403, 'Edición de productos no disponible.');
+    }
+
+    public function actualizarProducto(
+        Request $request,
+        $id
+    ): RedirectResponse {
+        abort(403, 'Edición de productos no disponible.');
+    }
+
+    public function eliminarProducto($id): RedirectResponse
+    {
+        abort(403, 'Eliminación de productos no disponible.');
     }
 }

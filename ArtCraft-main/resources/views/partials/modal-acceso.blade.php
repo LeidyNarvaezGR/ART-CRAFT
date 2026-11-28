@@ -34,15 +34,17 @@
         </div>
 
         <div class="modal-acceso__panel" data-panel="login">
-            <form action="{{ route('login') }}" method="POST" data-form-acceso="login" data-turbo="false">
+            <form action="{{ route('cliente.login') }}" method="POST" data-form-acceso="login"
+                data-accion-cliente="{{ route('cliente.login') }}" data-accion-artesano="{{ route('login') }}" data-turbo="false">
                 @csrf
                 <input type="hidden" name="tipo" value="cliente" data-tipo-acceso>
 
-                <label for="modal-usuario">Usuario o correo electrónico</label>
-                <input id="modal-usuario" type="text" name="usuario" autocomplete="username" required>
+                <label for="modal-usuario" data-etiqueta-usuario>Correo electrónico</label>
+                <input id="modal-usuario" type="email" name="usuario" autocomplete="username" required>
 
                 <label for="modal-password">Contraseña</label>
                 <input id="modal-password" type="password" name="password" autocomplete="current-password" required>
+                <p data-solo-cliente><a href="{{ route('cliente.clave.solicitud') }}">Olvidé mi contraseña</a></p>
 
                 <p class="modal-acceso__error" data-error role="alert"></p>
 
@@ -53,7 +55,8 @@
         </div>
 
         <div class="modal-acceso__panel" data-panel="registro" hidden>
-            <form action="{{ route('registrar') }}" method="POST" data-form-acceso="registro" data-turbo="false">
+            <form action="{{ route('cliente.registrar') }}" method="POST" data-form-acceso="registro"
+                data-accion-cliente="{{ route('cliente.registrar') }}" data-accion-artesano="{{ route('registrar') }}" data-turbo="false">
                 @csrf
                 <input type="hidden" name="tipo" value="cliente" data-tipo-acceso>
 
@@ -66,6 +69,10 @@
                 <label for="modal-clave">Contraseña</label>
                 <input id="modal-clave" type="password" name="password" autocomplete="new-password" minlength="8" required>
 
+                <label for="modal-confirmacion" data-solo-cliente>Confirmar contraseña</label>
+                <input id="modal-confirmacion" type="password" name="password_confirmation"
+                    autocomplete="new-password" data-solo-cliente required>
+
                 <p class="modal-acceso__error" data-error role="alert"></p>
 
                 <button type="submit" class="modal-acceso__enviar">
@@ -74,6 +81,6 @@
             </form>
         </div>
 
-        <p class="modal-acceso__nota">Demostración: las credenciales no se validan con un servidor real.</p>
+        <p class="modal-acceso__nota" data-aviso-artesano hidden>Usa el correo de tu cuenta de artesano.</p>
     </div>
 </div>

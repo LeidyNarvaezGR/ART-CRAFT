@@ -373,17 +373,20 @@ body:has(.pagina-inicio) {
 
 /* ------------------------ PESTAÑAS Y CHIPS ------------------------ */
 
-.tabs button {
+.tabs button,
+.categorias .tabs .tab-categoria {
     background: #f6ecdb;
     color: #5f3a24;
     border: 1px solid #d9c3a0;
 }
 
-.tabs button:hover {
+.tabs button:hover,
+.categorias .tabs .tab-categoria:hover {
     background: #eee0c8;
 }
 
-.tabs button.active {
+.tabs button.active,
+.categorias .tabs .tab-categoria.active {
     background: var(--ele-espresso-2);
     border-color: var(--ele-espresso-2);
     color: var(--ele-crema);
