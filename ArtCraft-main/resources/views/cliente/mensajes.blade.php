@@ -1,3 +1,4 @@
+
 @if (session('mensaje'))
     <p class="alerta alerta-exito" role="status">{{ session('mensaje') }}</p>
 @endif

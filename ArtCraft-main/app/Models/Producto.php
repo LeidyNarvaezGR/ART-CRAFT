@@ -13,15 +13,16 @@ class Producto extends Model
     private static ?array $imagenes = null;
 
     protected $fillable = [
-        'nombre',
-        'descripcion',
-        'categoria',
-        'precio',
-        'imagen',
-        'cloudinary_public_id',
-        'cloudinary_imagen_url',
-        'ruta_detalle',
-        'destacado',
+       'nombre',
+    'descripcion',
+    'categoria',
+    'precio',
+    'imagen',
+    'cloudinary_public_id',
+    'cloudinary_imagen_url',
+    'ruta_detalle',
+    'destacado',
+    'user_id',
     ];
 
     protected function casts(): array
@@ -33,17 +34,25 @@ class Producto extends Model
     }
 
     public function getImagenUrlAttribute(): string
-    {
-        // Si existe una imagen subida a Cloudinary, usarla directamente.
-        if ($this->cloudinary_imagen_url) {
-            return $this->cloudinary_imagen_url;
+{
+    if ($this->cloudinary_imagen_url) {
+        $url = $this->cloudinary_imagen_url;
+
+        if (str_starts_with($url, '/storage/')) {
+            return asset(ltrim($url, '/'));
         }
 
-        // Fallback: imagen local en public/imagenes.
-        $archivo = $this->buscarImagen($this->imagen);
-
-        return asset($archivo ? 'imagenes/'.$archivo : 'imagenes/sin-imagen.png');
+        return $url;
     }
+
+    $archivo = $this->buscarImagen($this->imagen);
+
+    return asset(
+        $archivo
+            ? 'imagenes/'.$archivo
+            : 'imagenes/sin-imagen.png'
+    );
+}
 
     /** Busca la imagen real del producto aunque el nombre cambie de mayusculas. */
     private function buscarImagen(?string $nombre): ?string

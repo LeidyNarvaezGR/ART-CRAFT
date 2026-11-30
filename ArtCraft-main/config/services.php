@@ -35,8 +35,9 @@ return [
         ],
     ],
 
-    'artcraft_api' => [
+'artcraft_api' => [
     'url' => env('URL_SERVER_API', 'http://127.0.0.1:8000/api'),
+    'token' => env('ARTCRAFT_API_TOKEN'),
 ],
 
 'artcraft_demo' => [

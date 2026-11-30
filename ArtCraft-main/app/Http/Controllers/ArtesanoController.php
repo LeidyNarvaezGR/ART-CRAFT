@@ -10,6 +10,8 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use App\Services\CloudinaryService;
+use Illuminate\Support\Facades\Http;
 
 class ArtesanoController extends Controller
 {
@@ -40,12 +42,34 @@ class ArtesanoController extends Controller
                 ->first()
             : null;
 
-        $productos = $esArtesano
-            ? Producto::query()
-                ->where('user_id', $cuenta->id)
-                ->latest('id')
-                ->get()
-            : collect();
+       $productos = collect();
+
+if ($esArtesano) {
+    try {
+        $respuesta = Http::withToken(
+            config('services.artcraft_api.token')
+        )
+            ->acceptJson()
+            ->timeout(10)
+            ->get(
+                rtrim(config('services.artcraft_api.url'), '/')
+                .'/artesanos/'.$cuenta->id.'/productos'
+            )
+            ->throw();
+
+        $productos = Producto::hydrate(
+            $respuesta->json()
+        );
+
+    } catch (\Throwable $error) {
+        report($error);
+
+        session()->flash(
+            'error',
+            'No se pudieron consultar tus artesanías.'
+        );
+    }
+}
 
         return view('perfil-artesano', [
             'esArtesano' => $esArtesano,
@@ -148,80 +172,109 @@ class ArtesanoController extends Controller
         return $this->actualizarPerfil($request);
     }
 
-    public function subirProducto(): View
-    {
-        $this->obtenerArtesano();
+   public function subirProducto(): View
+{
+    $this->obtenerArtesano();
 
-        return view('subir-producto', [
-            'cloudinaryConfigurado' => false,
+    return view('subir-producto', [
+        'cloudinaryConfigurado' => app(
+            CloudinaryService::class
+        )->estaConfigurado(),
+    ]);
+}
+
+   public function guardarProducto(Request $request): RedirectResponse
+{
+    $cuenta = $this->obtenerArtesano();
+
+    $datos = $request->validate([
+        'nombre' => ['required', 'string', 'max:120'],
+        'categoria' => ['required', 'string', 'max:60'],
+        'precio' => ['required', 'integer', 'min:1'],
+        'descripcion' => ['required', 'string', 'max:1000'],
+        'imagen' => [
+            'required',
+            'image',
+            'mimes:jpg,jpeg,png,webp',
+            'max:4096',
+        ],
+    ]);
+
+    $cloudinary = app(CloudinaryService::class);
+
+    if (!$cloudinary->estaConfigurado()) {
+        return back()->withInput()->withErrors([
+            'imagen' => 'Cloudinary no está configurado.',
         ]);
     }
 
-    public function guardarProducto(Request $request): RedirectResponse
-    {
-        $cuenta = $this->obtenerArtesano();
+    $url = config('services.artcraft_api.url');
+    $token = config('services.artcraft_api.token');
 
-        $datos = $request->validate([
-            'nombre' => ['required', 'string', 'max:120'],
-            'categoria' => ['required', 'string', 'max:60'],
-            'precio' => ['required', 'integer', 'min:1'],
-            'descripcion' => ['required', 'string', 'max:1000'],
-            'imagen' => [
-                'required',
-                'image',
-                'mimes:jpg,jpeg,png,webp',
-                'max:4096'
-            ],
+    if (!$url || !$token) {
+        return back()->withInput()->withErrors([
+            'producto' => 'La conexión con el backend no está configurada.',
         ]);
+    }
 
-        $archivo = $request->file('imagen');
-        $ruta = null;
+    $archivo = $request->file('imagen');
 
-        try {
+    $subida = $cloudinary->subirImagen(
+        $archivo,
+        'artcraft/productos/'.$cuenta->id
+    );
 
-            $ruta = $archivo->store(
-                'productos/'.$cuenta->id,
-                'public'
+    if (!$subida) {
+        return back()->withInput()->withErrors([
+            'imagen' => 'No se pudo subir la imagen a Cloudinary.',
+        ]);
+    }
+
+    try {
+        $respuesta = Http::withToken($token)
+            ->acceptJson()
+            ->timeout(30)
+            ->post(
+                rtrim($url, '/').'/productos/remoto',
+                [
+                    'user_id' => $cuenta->id,
+                    'nombre' => $datos['nombre'],
+                    'descripcion' => $datos['descripcion'],
+                    'categoria' => $datos['categoria'],
+                    'precio' => (int) $datos['precio'],
+                    'imagen' => $archivo->getClientOriginalName(),
+                    'cloudinary_public_id' => $subida['public_id'],
+                    'cloudinary_imagen_url' => $subida['secure_url'],
+                ]
             );
 
-            if ($ruta === false) {
-                throw new \RuntimeException(
-                    'No se pudo guardar la imagen.'
-                );
-            }
+    } catch (\Throwable $error) {
 
-            $producto = new Producto([
-                'nombre' => $datos['nombre'],
-                'descripcion' => $datos['descripcion'],
-                'categoria' => $datos['categoria'],
-                'precio' => (int) $datos['precio'],
-                'imagen' => $archivo->getClientOriginalName(),
-                'ruta_detalle' => 'mostrar-producto',
-                'destacado' => false,
-            ]);
+        report($error);
 
-            $producto->user_id = $cuenta->id;
-            $producto->cloudinary_public_id = null;
-            $producto->cloudinary_imagen_url = '/storage/'.$ruta;
+        return back()->withInput()->withErrors([
+            'producto' => 'No se pudo confirmar el registro en el backend. Verifica antes de volver a publicar.',
+        ]);
+    }
 
-            $producto->save();
+    if (!$respuesta->successful()) {
 
-        } catch (\Throwable $error) {
-
-            report($error);
-
-            if ($ruta) {
-                Storage::disk('public')->delete($ruta);
-            }
-
-            return back()->withInput()->withErrors([
-                'imagen' => 'No se pudo publicar la artesanía.',
-            ]);
+        if (in_array($respuesta->status(), [401, 403, 422])) {
+            $cloudinary->eliminarImagen($subida['public_id']);
         }
 
-        return redirect()->route('perfil-artesano')
-            ->with('mensaje', 'Artesanía publicada: '.$producto->nombre.'.');
+        return back()->withInput()->withErrors([
+            'producto' => 'El backend rechazó la solicitud. Código HTTP: '
+                .$respuesta->status(),
+        ]);
     }
+
+    return redirect()->route('perfil-artesano')
+        ->with(
+            'mensaje',
+            'Artesanía publicada: '.$datos['nombre'].'.'
+        );
+}
 
     public function misProductos(): RedirectResponse
     {
