@@ -257,7 +257,7 @@ class PagoController extends Controller
 
             return response()->json([
                 'ok' => false,
-                'error' => 'No se pudo conectar con el backend.',
+                'error' => 'No se pudo procesar el pedido. Revisa el registro de Laravel.',
             ], 502);
         }
     }

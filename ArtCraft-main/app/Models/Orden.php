@@ -26,6 +26,7 @@ class Orden extends Model
         'total',
         'moneda',
         'estado',
+        'metodo_pago',
     ];
 
     protected function casts(): array
