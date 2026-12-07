@@ -10,6 +10,8 @@ class OrdenItem extends Model
 {
     use HasFactory;
 
+    protected $table = 'orden_items';
+
     protected $fillable = [
         'orden_id',
         'producto_id',
@@ -31,11 +33,6 @@ class OrdenItem extends Model
     public function orden(): BelongsTo
     {
         return $this->belongsTo(Orden::class, 'orden_id');
-    }
-
-    public function producto(): BelongsTo
-    {
-        return $this->belongsTo(Producto::class, 'producto_id');
     }
 
     public function getSubtotalFormateadoAttribute(): string

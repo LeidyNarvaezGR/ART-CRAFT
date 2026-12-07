@@ -340,3 +340,71 @@ input[type="radio"][name="metodo-pago"] {
     border-bottom: none;
   }
 }
+
+/* ------------------- PAYU SANDBOX ------------------- */
+
+#tab-payu:checked ~ .tabs .label-payu {
+    background: #8b2510;
+    color: #ffffff;
+}
+
+#tab-payu:checked ~ .payment-content .seccion-payu {
+    display: block;
+}
+
+.payu-info {
+    background: #ffffff;
+    border: 1px solid #d6bfa5;
+    border-radius: 12px;
+    padding: 18px;
+    margin-bottom: 12px;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.06);
+}
+
+.payu-info .payu-logo {
+    font-family: Arial, sans-serif;
+    font-size: 36px;
+    font-weight: bold;
+    color: #82b523;
+    margin-bottom: 10px;
+}
+
+.payu-info strong {
+    color: #5a1807;
+    font-size: 15px;
+}
+
+.payu-info p {
+    margin-top: 10px;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.payu-info i {
+    color: #729c25;
+    margin-right: 5px;
+}
+
+.pay-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.estado-pago {
+    padding: 12px;
+    margin-top: 15px;
+    border-radius: 8px;
+    font-size: 14px;
+}
+
+.estado-pago.exito {
+    background: #eaf4df;
+    color: #35651c;
+    border: 1px solid #b4d49a;
+}
+
+.estado-pago.error {
+    background: #fde8e8;
+    color: #991b1b;
+    border: 1px solid #efb1b1;
+}

@@ -191,8 +191,8 @@
     <div class="banner-content">
 
         <p class="banner-etiqueta">
-            {{ $esArtesano ? 'Tu perfil de artesano' : 'Perfil de muestra' }}
-        </p>
+    Tu perfil de artesano
+</p>
 
         <h1>Perfil del Artesano</h1>
 
@@ -230,13 +230,7 @@
 
     </div>
 
-    @if (!$esArtesano)
-        <img
-            src="{{ asset('imagenes/Artesana.png') }}"
-            alt="Foto de {{ $nombre }}"
-            class="banner-retrato"
-        >
-    @endif
+ 
 
 </section>
 

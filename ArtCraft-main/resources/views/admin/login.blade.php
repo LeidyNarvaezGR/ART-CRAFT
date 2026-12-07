@@ -35,6 +35,11 @@
 
             <label for="password">Contraseña <span>*</span></label>
             <input type="password" id="password" name="password" required>
+            <p class="enlace-recuperacion">
+    <a href="{{ route('admin.clave.solicitud') }}">
+        ¿Olvidaste tu contraseña?
+    </a>
+</p>
 
             <label class="recordar"><input type="checkbox" name="recordarme" value="1"> Recordarme</label>
 

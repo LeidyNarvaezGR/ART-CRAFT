@@ -4,7 +4,17 @@
 @section('titulo', 'Pagar')
 
 @push('estilos')
-<link rel="stylesheet" href="{{ asset('css/pagar.css') }}">
+<link rel="stylesheet" href="{{ asset('css/pagar.css') }}?v={{ filemtime(public_path('css/pagar.css')) }}">
+<style>
+    .simulador-banner { background:#5a1807; color:#fff8ee; padding:18px; border-radius:10px; margin-bottom:16px; }
+    .simulador-banner strong { display:block; font-size:21px; margin-bottom:6px; }
+    .simulador-banner small { color:#f4d6b8; }
+    .nota-pago-prueba { font-size:13px; line-height:1.5; color:#6e4933; margin:12px 0; }
+    .estado-pago:not([hidden]) { margin-top:12px; padding:12px; border-radius:8px; }
+    .estado-pago.error { background:#fde8e8; color:#991b1b; }
+    .estado-pago.exito { background:#eaf4df; color:#35651c; }
+    .pay-btn:disabled { opacity:.6; cursor:not-allowed; }
+</style>
 @endpush
 
 @section('contenido')
@@ -117,9 +127,13 @@
 
             <div class="payment-methods">
 
+                <div class="simulador-banner">
+                    <strong><i class="fa-solid fa-shield-halved"></i> ART CRAFT PAY</strong>
+                    <small>Métodos de pago · COP</small>
+                </div>
                 <h3>Método de pago</h3>
 
-                <p>Selecciona un método de pago de prueba.</p>
+                <p>Selecciona tu método de pago.</p>
 
                 <input type="radio"
                        name="metodo-pago"
@@ -161,38 +175,38 @@
                     <div class="payment-section seccion-tarjeta">
                         <p>
                             <i class="fa-solid fa-credit-card"></i>
-                            Pago simulado con tarjeta.
+                            Tarjeta de crédito o débito.
                         </p>
-                        <p>No ingreses datos bancarios reales.</p>
+                        
                     </div>
 
                     <div class="payment-section seccion-transferencia">
                         <p>
                             <i class="fa-solid fa-mobile-screen"></i>
-                            Pago simulado con Nequi.
+                            Método Nequi.
                         </p>
-                        <p>No se realizará ninguna transferencia real.</p>
+                        
                     </div>
 
                     <div class="payment-section seccion-contraentrega">
                         <p>
                             <i class="fa-solid fa-building-columns"></i>
-                            Pago simulado mediante PSE.
+                            Método PSE.
                         </p>
-                        <p>No necesitas ingresar credenciales bancarias.</p>
+                        
                     </div>
 
                 </div>
 
-                <p>
-                    <strong>Modo de demostración:</strong>
-                    esta compra no genera cobros reales.
+                <p class="nota-pago-prueba">
+                    <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+                    Ambiente de prueba · Sin cobros reales. No ingreses datos bancarios.
                 </p>
 
                 <button id="btn-pagar"
                         class="pay-btn"
                         type="button">
-                    Realizar el pedido
+                    Pagar ahora
                 </button>
 
                 <div id="estado-pago"
@@ -238,7 +252,10 @@
             'input[name="metodo-pago"]:checked'
         ).value;
 
-        if (!nombre || !email || !telefono || !direccion || !ciudad) {
+        // Resultado fijo para el entorno de demostración académica.
+        const escenario = 'aprobado';
+        if (!nombre || !email || !telefono || !direccion || !ciudad ||
+            !document.getElementById('pago-email').checkValidity()) {
             mostrarEstado(
                 'Por favor completa todos los campos.',
                 'error'
@@ -266,7 +283,8 @@
                         telefono,
                         direccion,
                         ciudad,
-                        metodo_pago: metodo
+                        metodo_pago: metodo,
+                        escenario: escenario
                     })
                 }
             );
@@ -282,15 +300,13 @@
                 return;
             }
 
-           mostrarEstado(
-    'Pago de prueba aprobado. Redirigiendo al comprobante...',
-    'exito'
-);
-
-        window.location.href = datos.redirect;
-         return;
-            // La confirmación del pago se conectará
-            // en el siguiente paso.
+            if (!datos.redirect || !['aprobado', 'rechazado', 'pendiente'].includes(datos.estado)) {
+                mostrarEstado('No se recibió un resultado válido.', 'error');
+                return;
+            }
+            mostrarEstado('Resultado registrado. Abriendo comprobante...', 'exito');
+            window.location.href = datos.redirect;
+            return;
 
         } catch (error) {
 
@@ -304,7 +320,7 @@
         } finally {
 
             btnPagar.disabled = false;
-            btnPagar.textContent = 'Realizar el pedido';
+            btnPagar.textContent = 'Pagar ahora';
 
         }
 

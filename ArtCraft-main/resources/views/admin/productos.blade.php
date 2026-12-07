@@ -98,10 +98,11 @@
                             <span class="celda-producto">
 
                                 <img
-                                    src="{{ ($producto->cloudinary_imagen_url ?? null) ?: (($producto->imagen_url ?? null) ?: asset('imagenes/sin-imagen.png')) }}"
-                                    alt="{{ $producto->nombre ?? 'Producto' }}"
-                                    loading="lazy"
-                                >
+    src="{{ ($producto->imagen ?? null) ?: ($producto->cloudinary_imagen_url ?? null) ?: ($producto->imagen_url ?? null) ?: asset('imagenes/sin-imagen.png') }}"
+    alt="{{ $producto->nombre ?? 'Producto' }}"
+    loading="lazy"
+    onerror="this.onerror=null; this.src='{{ asset('imagenes/sin-imagen.png') }}';"
+>
 
                                 <b>
                                     {{ $producto->nombre ?? 'Sin nombre' }}

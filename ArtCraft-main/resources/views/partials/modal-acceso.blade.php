@@ -44,7 +44,14 @@
 
                 <label for="modal-password">Contraseña</label>
                 <input id="modal-password" type="password" name="password" autocomplete="current-password" required>
-                <p data-solo-cliente><a href="{{ route('cliente.clave.solicitud') }}">Olvidé mi contraseña</a></p>
+                <p class="enlace-recuperacion">
+    <a href="{{ route('cliente.clave.solicitud') }}"
+       data-recuperar-clave
+       data-cliente="{{ route('cliente.clave.solicitud') }}"
+       data-artesano="{{ route('artesano.clave.solicitud') }}">
+        ¿Olvidaste tu contraseña?
+    </a>
+</p>
 
                 <p class="modal-acceso__error" data-error role="alert"></p>
 

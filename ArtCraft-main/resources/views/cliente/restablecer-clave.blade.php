@@ -1,31 +1,104 @@
 @extends('layouts.app')
 
-@section('titulo', 'Crear una contraseña nueva')
+@section('titulo', 'Restablecer contraseña')
 
 @push('estilos')
 <meta name="turbo-cache-control" content="no-cache">
-<link rel="stylesheet" data-turbo-track="dynamic" href="{{ asset('css/registro.css') }}?v={{ filemtime(public_path('css/registro.css')) }}">
+
+<link rel="stylesheet"
+      href="{{ asset('css/recuperacion.css') }}?v={{ filemtime(public_path('css/recuperacion.css')) }}">
 @endpush
 
 @section('contenido')
-<h1>Crear una contraseña nueva</h1>
 
-@include('cliente.mensajes')
+<main class="recuperacion-pagina">
 
-@php($correo = old('email', $email))
-<form class="formulario" action="{{ route('cliente.clave.guardar', ['token' => $token]) }}" method="POST" data-turbo="false">
-    @csrf
-    <label for="correo-restablecer">Correo electrónico</label>
-    <input id="correo-restablecer" type="email" name="email" value="{{ is_string($correo) ? $correo : '' }}"
-        autocomplete="username" maxlength="255" required>
+    <section class="recuperacion-tarjeta">
 
-    <label for="clave-nueva">Nueva contraseña</label>
-    <input id="clave-nueva" type="password" name="password" autocomplete="new-password" minlength="8" required>
+        <div class="recuperacion-icono">
+            <i class="fa-solid fa-key"></i>
+        </div>
 
-    <label for="clave-confirmacion">Confirmar nueva contraseña</label>
-    <input id="clave-confirmacion" type="password" name="password_confirmation" autocomplete="new-password" required>
+        <h1>Nueva contraseña</h1>
 
-    <button type="submit">Guardar contraseña</button>
-    <p><a href="{{ route('cliente.clave.solicitud') }}">Solicitar otro enlace</a></p>
-</form>
+        <p class="recuperacion-rol">
+            Cuenta de {{ $prefijo === 'admin' ? 'administrador' : $prefijo }}
+        </p>
+
+        <p class="recuperacion-descripcion">
+            Crea una nueva contraseña segura
+            para recuperar el acceso a tu cuenta.
+        </p>
+
+        @include('cliente.mensajes')
+
+        <form class="recuperacion-form"
+              action="{{ route($prefijo.'.clave.guardar', ['token' => $token]) }}"
+              method="POST"
+              data-turbo="false">
+
+            @csrf
+
+            <label for="correo-restablecer">
+                Correo electrónico
+            </label>
+
+            <input
+                id="correo-restablecer"
+                type="email"
+                name="email"
+                value="{{ old('email', $email) }}"
+                autocomplete="username"
+                maxlength="255"
+                required
+            >
+
+            <label for="clave-nueva">
+                Nueva contraseña
+            </label>
+
+            <input
+                id="clave-nueva"
+                type="password"
+                name="password"
+                placeholder="Mínimo 8 caracteres"
+                autocomplete="new-password"
+                minlength="8"
+                maxlength="72"
+                required
+            >
+
+            <label for="clave-confirmacion">
+                Confirmar contraseña
+            </label>
+
+            <input
+                id="clave-confirmacion"
+                type="password"
+                name="password_confirmation"
+                placeholder="Repite tu contraseña"
+                autocomplete="new-password"
+                minlength="8"
+                maxlength="72"
+                required
+            >
+
+            <button type="submit">
+                <i class="fa-solid fa-shield-halved"></i>
+                Guardar nueva contraseña
+            </button>
+
+        </form>
+
+        <div class="recuperacion-volver">
+            <a href="{{ route($prefijo.'.clave.solicitud') }}">
+                <i class="fa-solid fa-arrow-left"></i>
+                Solicitar otro enlace
+            </a>
+        </div>
+
+    </section>
+
+</main>
+
 @endsection

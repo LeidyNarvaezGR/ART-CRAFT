@@ -6,6 +6,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use App\Services\CatalogoWeb;
 
 class ContenidoController extends Controller
 {
@@ -18,10 +19,17 @@ class ContenidoController extends Controller
         'otro' => 'Otro tema',
     ];
 
-    public function blog(): View
-    {
-        return view('blog');
-    }
+    public function blog(CatalogoWeb $catalogo): View
+{
+    $datos = $catalogo->consultar();
+
+    $productos = $catalogo->productos($datos ?? []);
+
+    return view('blog', [
+        'productos' => $productos,
+        'catalogoDisponible' => $datos !== null,
+    ]);
+}
 
     public function contacto(): View
     {

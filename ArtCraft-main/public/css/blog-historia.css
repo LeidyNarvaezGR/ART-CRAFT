@@ -1,242 +1,301 @@
-body {
-  margin: 0;
-  padding: 0;
-  background-color: #FBE9D0;
+/* =========================================
+   BLOG E HISTORIAS - ART CRAFT
+========================================= */
+
+.historias-pagina {
+    background: #f8ead4;
+    min-height: 70vh;
+    color: #432819;
 }
 
-.titulo{
-    background:#7b1200;
-    color:white;
-    font-size:58px;
-    padding:12px 30px;
+/* Banner principal */
+
+.historias-banner {
+    min-height: 360px;
+    padding: 70px 25px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+
+    background:
+        linear-gradient(
+            rgba(46, 27, 18, 0.80),
+            rgba(67, 40, 25, 0.75)
+        ),
+        url('../imagenes/blog.jpg');
+
+    background-size: cover;
+    background-position: center;
 }
 
-.banner {
-  width: 100%;
-  height: 520px;
-  margin: 0;
-  border-radius: 0;
-  position: relative;
-  overflow: hidden;
-  background: #bc2600;
+.historias-banner > span {
+    color: #e5bd76;
+    font-size: 13px;
+    font-weight: bold;
+    letter-spacing: 3px;
 }
 
-.banner h1 {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  color: white;
-  font-size: 38px;
-  text-align: center;
-  z-index: 3;
+.historias-banner h1 {
+    color: #fff8e9;
+    font-size: clamp(30px, 4vw, 48px);
+    margin: 18px 0;
 }
 
-.imagen-banner {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center;
-  z-index: 1;
+.historias-banner p {
+    color: #f0dfc3;
+    font-size: 18px;
+    line-height: 1.7;
+    max-width: 650px;
 }
 
-.banner::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.42);
-  z-index: 2;
-}
-
-.banner button {
-  display: none;
-}
-
-.subtitulo{
-    font-size:26px;
-    font-weight:bold;
-    margin:0 40px 20px;
-}
-
-.contenido{
-    width:94%;
-    margin:auto;
-    display:flex;
-    justify-content:space-between;
-    gap:25px;
-}
-
-.perfil{
-    width:65%;
-    display:flex;
-    border-right:2px solid #c7a180;
-    padding-right:25px;
-}
-
-.perfil img{
-    width: 300px;   
-  height: auto;     
-  border-radius: 10px;
-  object-fit: cover; 
-  margin-right: 20px; 
-
-}
-
-.info-perfil{
-    width:100%;
-    margin-left:20px;
-}
-
-.encabezado{
-    background:#a81e00;
-    color:white;
-    padding:10px 20px;
-}
-
-.encabezado h2{
-    font-size:42px;
-}
-
-.encabezado p{
-    font-size:22px;
-}
-
-.info-perfil h3{
-    color:#b62b00;
-    font-size:42px;
-    padding:20px;
-}
-
-.info-perfil button{
-    margin-left:20px;
-    background:#f58a00;
-    color:white;
-    border:none;
-    padding:14px 34px;
-    font-size:28px;
-    border-radius:6px;
-    cursor:pointer;
-    box-shadow:0 4px 8px rgba(0,0,0,.25);
-}
-
-.articulos{
-    width:35%;
-}
-
-.articulos h2{
-    background:#a81e00;
-    color:white;
-    font-size:34px;
-    padding:15px;
-}
-
-.articulo{
-    display:flex;
-    gap:15px;
-    padding:15px 0;
-    align-items:center;
-    border-bottom:2px solid #d0a88b;
-}
-
-.articulo img{
-    width:120px;
-    height:85px;
-    object-fit:cover;
-}
-
-.articulo p{
-    font-size:18px;
-    color:#5d3000;
-    line-height:1.4;
-}
-
-.articulo a,
-.blog-historia a {
-    color: #7b1200;
-    text-underline-offset: 0.2em;
-}
-
-.blog-historias {
-    width: min(94%, 1240px);
-    margin: 48px auto;
-}
-
-.blog-historias > h2 {
-    margin: 0 0 20px;
-    color: #7b1200;
-}
-
-.blog-historias__lista {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
-    gap: 24px;
-}
-
-.blog-historia {
-    background: #fdf6ec;
-    border: 1px solid #d0a88b;
+.historias-banner a {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 25px;
+    padding: 14px 25px;
+    background: #d6a74f;
+    color: #432819;
     border-radius: 10px;
-    scroll-margin-top: 120px;
+    text-decoration: none;
+    font-weight: bold;
 }
 
-.blog-historia > img {
+.historias-banner a:hover {
+    background: #edc77e;
+}
+
+/* Contenedor */
+
+.historias-contenedor {
+    max-width: 1400px;
+    margin: auto;
+    padding: 55px 35px;
+}
+
+.historias-encabezado {
+    text-align: center;
+    margin-bottom: 35px;
+}
+
+.historias-encabezado span {
+    color: #956b35;
+    font-size: 13px;
+    letter-spacing: 2px;
+    font-weight: bold;
+}
+
+.historias-encabezado h2 {
+    font-size: 34px;
+    color: #432819;
+    margin: 12px 0;
+}
+
+.historias-encabezado p {
+    color: #796451;
+    font-size: 16px;
+}
+
+/* Distribucion de productos */
+
+.historias-grid {
+    display: grid;
+    grid-template-columns: repeat(
+        auto-fill,
+        minmax(min(100%, 280px), 1fr)
+    );
+    gap: 25px;
+}
+
+/* Tarjetas */
+
+.historia-tarjeta {
+    display: flex;
+    flex-direction: column;
+    background: #fffcf5;
+    border: 1px solid #e3d3b9;
+    border-radius: 18px;
+    overflow: hidden;
+    box-shadow: 0 7px 20px rgba(67, 40, 25, 0.08);
+    transition: transform 0.3s, box-shadow 0.3s;
+}
+
+.historia-tarjeta:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 15px 30px rgba(67, 40, 25, 0.15);
+}
+
+/* Imagen del producto */
+
+.historia-imagen {
+    height: 250px;
+    position: relative;
+    overflow: hidden;
+    background: #eadbc4;
+}
+
+.historia-imagen a {
     display: block;
     width: 100%;
-    height: 200px;
+    height: 100%;
+}
+
+.historia-imagen img {
+    display: block;
+    width: 100%;
+    height: 100%;
     object-fit: cover;
-    border-radius: 9px 9px 0 0;
+    transition: transform 0.4s;
 }
 
-.blog-historia__texto {
-    padding: clamp(16px, 3vw, 24px);
-    color: #5d3000;
-    line-height: 1.55;
+.historia-tarjeta:hover img {
+    transform: scale(1.05);
 }
 
-.blog-historia__texto h3 {
+/* Categoria */
+
+.historia-categoria {
+    position: absolute;
+    top: 15px;
+    left: 15px;
+    padding: 8px 14px;
+    border-radius: 20px;
+    background: #fff3d8;
+    color: #79532c;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+/* Informacion */
+
+.historia-informacion {
+    padding: 22px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+}
+
+.historia-informacion h3 {
+    color: #432819;
+    font-size: 24px;
     margin: 0 0 12px;
-    color: #7b1200;
+    text-transform: capitalize;
 }
 
-@media (max-width: 700px) {
-  .formulario {
-    width: 95%;
-    padding: 25px;
-  }
+.historia-descripcion {
+    color: #796451;
+    font-size: 15px;
+    line-height: 1.6;
+    margin-bottom: 20px;
+    overflow-wrap: anywhere;
+    flex: 1;
 }
 
-/* ========================= RESPONSIVE ========================= */
+/* Precio */
 
-@media (max-width: 900px) {
-    .banner {
-        height: 300px;
+.historia-precio {
+    color: #79532c;
+    font-weight: bold;
+    font-size: 23px;
+    margin-bottom: 20px;
+}
+
+.historia-precio small {
+    font-size: 12px;
+    color: #956b35;
+}
+
+/* Boton */
+
+.historia-informacion .historia-boton {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: linear-gradient(
+        135deg,
+        #543523,
+        #2e1b12
+    );
+    color: #fff5df;
+    padding: 14px 18px;
+    border-radius: 10px;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: bold;
+}
+
+.historia-informacion .historia-boton:hover {
+    background: #79563a;
+    color: white;
+}
+
+/* Catalogo vacio */
+
+.historias-vacio {
+    grid-column: 1 / -1;
+    padding: 50px 20px;
+    background: #fffaf0;
+    text-align: center;
+    border: 1px dashed #c7a471;
+    border-radius: 15px;
+    color: #796451;
+}
+
+.historias-vacio i {
+    font-size: 45px;
+    color: #b18c4a;
+    margin-bottom: 15px;
+}
+
+/* Boton final */
+
+.historias-final {
+    text-align: center;
+    margin-top: 40px;
+}
+
+.historias-final a {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 25px;
+    border: 1px solid #956b35;
+    border-radius: 10px;
+    color: #79532c;
+    text-decoration: none;
+    font-weight: bold;
+}
+
+.historias-final a:hover {
+    background: #432819;
+    color: #fff5df;
+}
+
+/* Adaptacion a celulares */
+
+@media (max-width: 600px) {
+
+    .historias-banner {
+        min-height: 300px;
+        padding: 45px 20px;
     }
 
-    .contenido {
-        flex-direction: column;
+    .historias-contenedor {
+        padding: 30px 16px;
     }
 
-    .perfil {
-        width: 100%;
-        flex-direction: column;
-        border-right: none;
-        padding-right: 0;
+    .historias-encabezado h2 {
+        font-size: 27px;
     }
 
-    .articulos {
-        width: 100%;
+    .historias-grid {
+        grid-template-columns: 1fr;
     }
 
-    .perfil img {
-        width: 100%;
-        max-height: 280px;
-        object-fit: cover;
-        margin-right: 0;
+    .historia-imagen {
+        height: 240px;
     }
 
-    .info-perfil {
-        margin-left: 0;
-    }
 }

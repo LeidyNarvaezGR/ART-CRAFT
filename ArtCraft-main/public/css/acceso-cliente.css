@@ -1,0 +1,171 @@
+/* ===========================
+   ACCESO CLIENTE - ART CRAFT
+=========================== */
+
+.acceso-cliente-pagina {
+    min-height: 75vh;
+    padding: 60px 20px;
+    background: linear-gradient(180deg, #f8ead4 0%, #f3e2c7 100%);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    box-sizing: border-box;
+}
+
+.acceso-cliente-card {
+    width: 100%;
+    max-width: 980px;
+    background: #fffdf8;
+    border: 1px solid #ead8bb;
+    border-radius: 24px;
+    box-shadow: 0 18px 45px rgba(67, 40, 25, 0.12);
+    overflow: hidden;
+}
+
+.acceso-cliente-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+}
+
+.acceso-panel {
+    padding: 48px 42px;
+}
+
+.acceso-panel + .acceso-panel {
+    border-left: 1px solid #ead8bb;
+    background: #fdf8ef;
+}
+
+.acceso-titulo {
+    color: #432819;
+    font-size: 20px;
+    font-weight: 700;
+    margin-bottom: 12px;
+}
+
+.acceso-texto {
+    color: #6d5845;
+    font-size: 15px;
+    line-height: 1.6;
+    margin-bottom: 24px;
+}
+
+.acceso-alerta {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    background: #eef7ea;
+    color: #2f6a2f;
+    border-left: 5px solid #b28a49;
+    border-radius: 14px;
+    padding: 14px 18px;
+    margin-bottom: 20px;
+    font-weight: 600;
+}
+
+.acceso-form label {
+    display: block;
+    margin-bottom: 8px;
+    color: #432819;
+    font-weight: 700;
+    font-size: 15px;
+}
+
+.acceso-form input {
+    width: 100%;
+    height: 50px;
+    padding: 0 14px;
+    margin-bottom: 18px;
+    border: 1px solid #d7c3a3;
+    border-radius: 12px;
+    background: #fff;
+    color: #432819;
+    font-size: 15px;
+    box-sizing: border-box;
+    outline: none;
+    transition: 0.2s ease;
+}
+
+.acceso-form input:focus {
+    border-color: #b28a49;
+    box-shadow: 0 0 0 3px rgba(178, 138, 73, 0.18);
+}
+
+.acceso-boton {
+    width: 100%;
+    height: 52px;
+    border: none;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #5a3825, #2f1b12);
+    color: #fff6e8;
+    font-size: 17px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: 0.2s ease;
+    margin-top: 8px;
+}
+
+.acceso-boton:hover {
+    transform: translateY(-2px);
+    background: linear-gradient(135deg, #6e4730, #3c2418);
+}
+
+.acceso-enlaces {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 18px;
+}
+
+.acceso-enlaces a {
+    color: #956b35;
+    font-weight: 600;
+    text-decoration: none;
+    font-size: 14px;
+}
+
+.acceso-enlaces a:hover {
+    color: #432819;
+    text-decoration: underline;
+}
+
+.acceso-registro-boton {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 52px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #d6b16b, #c79a42);
+    color: #432819;
+    font-size: 17px;
+    font-weight: 700;
+    text-decoration: none;
+    transition: 0.2s ease;
+}
+
+.acceso-registro-boton:hover {
+    transform: translateY(-2px);
+    background: linear-gradient(135deg, #e0be80, #d4a650);
+}
+
+@media (max-width: 820px) {
+    .acceso-cliente-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .acceso-panel + .acceso-panel {
+        border-left: none;
+        border-top: 1px solid #ead8bb;
+    }
+}
+
+@media (max-width: 520px) {
+    .acceso-panel {
+        padding: 30px 22px;
+    }
+
+    .acceso-titulo {
+        font-size: 26px;
+    }
+}

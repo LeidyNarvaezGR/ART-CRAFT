@@ -254,3 +254,20 @@ body.sin-scroll {
     font-size: 19px;
   }
 }
+
+.enlace-recuperacion {
+    margin: 14px 0;
+    text-align: right;
+}
+
+.enlace-recuperacion a {
+    color: #956b35;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.enlace-recuperacion a:hover {
+    color: #432819;
+    text-decoration: underline;
+}

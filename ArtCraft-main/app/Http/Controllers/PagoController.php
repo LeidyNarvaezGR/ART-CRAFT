@@ -103,6 +103,7 @@ class PagoController extends Controller
             'direccion' => 'required|string|max:200',
             'ciudad' => 'required|string|max:100',
             'metodo_pago' => 'required|in:tarjeta,nequi,pse',
+            'escenario' => 'required|in:aprobado,rechazado,pendiente',
         ]);
 
         $carrito = $this->carrito->items($request);
@@ -142,21 +143,21 @@ class PagoController extends Controller
             ], 500);
         }
 
-        // Generar un identificador único para esta compra.
+        // Reusar el intento únicamente si la compra y el escenario son iguales.
+        $firmaIntento = hash('sha256', serialize([$firma, $cliente->getKey(), $datos]));
         $intentoCompra = $request->session()->get('intento_compra');
-
-        if (! $intentoCompra || $request->session()->get('intento_compra_firma') !== $firma) {
+        if (! $intentoCompra || $request->session()->get('simulador_firma') !== $firmaIntento) {
             $intentoCompra = (string) \Illuminate\Support\Str::uuid();
-
             $request->session()->put([
                 'intento_compra' => $intentoCompra,
-                'intento_compra_firma' => $firma,
+                'simulador_firma' => $firmaIntento,
             ]);
         }
 
         try {
             $respuesta = Http::timeout(15)
                 ->acceptJson()
+                ->withHeaders(['X-Artcraft-Demo-Key' => $clave])
                 ->post($this->apiUrl() . '/pago/crear', [
                     ...$datos,
                     'productos' => $items,
@@ -180,39 +181,37 @@ class PagoController extends Controller
                 ], 502);
             }
 
-            if ((int) ($orden['total'] ?? -1) !== $resumen['total']) {
+            if ((int) ($orden['total'] ?? -1) !== (int) $resumen['total']) {
                 return response()->json([
                     'ok' => false,
                     'error' => 'El total del pedido cambió. Revisa el carrito antes de continuar.',
                 ], 422);
             }
 
-            $confirmacion = Http::timeout(15)
-                ->acceptJson()
-                ->withHeaders([
-                    'X-Artcraft-Demo-Key' => $clave,
-                ])
-                ->post($this->apiUrl() . '/pago/confirmar-simulado', [
-                    'orden_id' => $orden['orden_id'],
-                    'referencia' => $orden['referencia'],
-                ]);
-
-            if (
-                ! $confirmacion->successful() ||
-                $confirmacion->json('estado_pago') !== 'aprobado'
-            ) {
+            // El backend ya registró el resultado de la simulación.
+            $estado = $orden['estado_pago'] ?? null;
+            if (! in_array($estado, ['aprobado', 'rechazado', 'pendiente'], true) ||
+                $estado !== $datos['escenario'] ||
+                ! isset($orden['orden_id'], $orden['referencia']) ||
+                ! str_starts_with($orden['referencia'], 'SIM-')) {
                 return response()->json([
                     'ok' => false,
-                    'error' => 'La orden fue creada, pero el pago no se confirmó. No vuelvas a enviarlo todavía.',
+                    'error' => 'El backend no devolvió un resultado válido del nuevo simulador.',
                 ], 502);
             }
 
-            $orden['estado_pago'] = 'aprobado';
-
-            DB::transaction(function () use ($orden, $cliente, $datos, $resumen) {
-                $pedido = Orden::firstOrCreate(
-                    ['referencia' => $orden['referencia'], 'usuario_id' => $cliente->getKey()],
-                    [
+            // Compatible con una BD compartida o con bases de datos separadas.
+            DB::transaction(function () use ($orden, $cliente, $datos, $resumen, $estado) {
+                $pedido = Orden::where('referencia', $orden['referencia'])
+                    ->lockForUpdate()->first();
+                if ($pedido) {
+                    abort_unless($pedido->usuario_id === null ||
+                        (string) $pedido->usuario_id === (string) $cliente->getKey(), 403);
+                    abort_unless((int) $pedido->total === (int) $resumen['total'] &&
+                        $pedido->metodo_pago === $datos['metodo_pago'], 409);
+                } else {
+                    $pedido = new Orden([
+                        'referencia' => $orden['referencia'],
                         'nombre_cliente' => $datos['nombre'],
                         'email' => $datos['email'],
                         'telefono' => $datos['telefono'],
@@ -222,12 +221,20 @@ class PagoController extends Controller
                         'envio' => $resumen['envio'],
                         'total' => $resumen['total'],
                         'moneda' => 'COP',
-                        'estado' => 'aprobado',
                         'metodo_pago' => $datos['metodo_pago'],
-                    ],
-                );
+                    ]);
+                }
+                $pedido->usuario_id = $cliente->getKey();
+                $pedido->estado = $estado;
+                if (\Illuminate\Support\Facades\Schema::hasColumn('ordenes', 'estado_pago')) {
+                    $pedido->estado_pago = $estado;
+                }
+                if (\Illuminate\Support\Facades\Schema::hasColumn('ordenes', 'fecha_pago')) {
+                    $pedido->fecha_pago = $estado === 'aprobado' ? ($pedido->fecha_pago ?? now()) : null;
+                }
+                $pedido->save();
 
-                if ($pedido->wasRecentlyCreated) {
+                if (! $pedido->items()->exists()) {
                     $pedido->items()->createMany(array_map(static fn ($fila) => [
                         'nombre' => $fila['producto']->nombre,
                         'precio' => $fila['producto']->precio,
@@ -237,20 +244,23 @@ class PagoController extends Controller
                 }
             });
 
-            $this->carrito->guardar($request, []);
+            // Una orden pendiente queda registrada; una rechazada conserva el carrito.
+            if ($estado !== 'rechazado') {
+                $this->carrito->guardar($request, []);
+            }
+            $orden['usuario_id'] = $cliente->getKey();
             $request->session()->put('orden_reciente', $orden);
-            $request->session()->forget(['intento_compra', 'intento_compra_firma', 'resumen_checkout']);
+            $request->session()->forget(['intento_compra', 'simulador_firma',
+                'intento_compra_firma', 'intento_compra_metodo', 'resumen_checkout']);
 
             return response()->json([
                 'ok' => true,
                 'orden_id' => $orden['orden_id'],
                 'referencia' => $orden['referencia'],
                 'total' => $orden['total'],
-                'estado' => 'aprobado',
-                'mensaje' => 'Pago de demostración aprobado.',
-                'redirect' => route('pago.respuesta', [
-                    'orden' => $orden['orden_id'],
-                ]),
+                'estado' => $estado,
+                'mensaje' => 'Resultado de prueba: ' . $estado,
+                'redirect' => route('pago.respuesta', ['orden' => $orden['orden_id']]),
             ]);
         } catch (\Throwable $e) {
             report($e);
@@ -273,12 +283,14 @@ class PagoController extends Controller
 
     public function respuesta(Request $request, $orden): View
     {
-        abort_unless($this->clientes->usuario($request), 403);
+        $cliente = $this->clientes->usuario($request);
+        abort_unless($cliente, 403);
         $reciente = $request->session()->get('orden_reciente');
 
         if (
             ! is_array($reciente) ||
-            (string) ($reciente['orden_id'] ?? '') !== (string) $orden
+            (string) ($reciente['orden_id'] ?? '') !== (string) $orden ||
+            (isset($reciente['usuario_id']) && (string) $reciente['usuario_id'] !== (string) $cliente->getKey())
         ) {
             abort(403, 'No puedes consultar esta orden.');
         }
@@ -293,7 +305,7 @@ class PagoController extends Controller
             ],
             'estado' => $reciente['estado_pago'],
             'referencia' => $reciente['referencia'],
-            'transactionId' => null,
+            'transactionId' => $reciente['referencia'],
         ]);
     }
 
@@ -326,5 +338,62 @@ class PagoController extends Controller
             ->findOrFail($orden);
 
         return view('detalle-pedido', ['pedido' => $pedido]);
+    }
+
+    public function respuestaPayu(Request $request): View
+    {
+        abort_unless(app()->environment('local'), 403);
+
+        $cliente = $this->clientes->usuario($request);
+        abort_unless($cliente, 403);
+
+        $datos = $request->validate([
+            'referenceCode' => 'required|string|max:255',
+        ]);
+
+        $referencia = $datos['referenceCode'];
+
+        $pedido = Orden::where('referencia', $referencia)
+            ->where('usuario_id', $cliente->getKey())
+            ->where('metodo_pago', 'payu')
+            ->firstOrFail();
+
+        $aviso = null;
+
+        try {
+            $respuesta = Http::timeout(30)
+                ->acceptJson()
+                ->withHeaders([
+                    'X-Artcraft-Demo-Key' => config('services.artcraft_demo.key'),
+                ])
+                ->post($this->apiUrl() . '/pago/payu/consultar', [
+                    'referencia' => $referencia,
+                ]);
+
+            if ($respuesta->successful() && $respuesta->json('success')) {
+                $estado = $respuesta->json('estado_pago');
+
+                if (in_array($estado, ['aprobado', 'rechazado', 'pendiente'], true)) {
+                    Orden::whereKey($pedido->id)
+                        ->where('estado', '!=', 'aprobado')
+                        ->update(['estado' => $estado]);
+
+                    $pedido->refresh();
+                } else {
+                    $aviso = 'PayU devolvió un estado desconocido. Consulta nuevamente.';
+                }
+            } else {
+                $aviso = 'No se pudo verificar el pago. Consulta nuevamente.';
+            }
+        } catch (\Throwable $e) {
+            report($e);
+            $aviso = 'No se pudo conectar con PayU. Intenta consultar nuevamente.';
+        }
+
+        return view('pago_payu_respuesta', [
+            'pedido' => $pedido,
+            'estado' => $pedido->estado,
+            'aviso' => $aviso,
+        ]);
     }
 }

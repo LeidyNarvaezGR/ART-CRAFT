@@ -833,3 +833,130 @@ body:has(.formulario[action$="/registrousuario"]) .formulario p a {
 .perfil-btn--claro {
     background: var(--ele-crema-2);
 }
+
+/* ======================================
+   MENU DE USUARIO - ART CRAFT
+====================================== */
+
+.menu-lateral .menu-usuario {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding-top: 18px;
+    border-top: 1px solid #dfd2bc;
+}
+
+/* Tarjeta del usuario */
+
+.menu-cuenta-info {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 13px;
+    background: #f1e7d5;
+    border: 1px solid #e7d7ba;
+    border-radius: 12px;
+}
+
+/* Icono del usuario */
+
+.menu-cuenta-avatar {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #dfc69b;
+    color: #79532c;
+    border-radius: 50%;
+    font-size: 19px;
+}
+
+.menu-cuenta-datos {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+}
+
+/* Nombre */
+
+.menu-cuenta-info .menu-usuario-nombre {
+    color: #432819;
+    font-size: 14px;
+    font-weight: 700;
+    text-transform: capitalize;
+    overflow-wrap: anywhere;
+}
+
+/* Rol */
+
+.menu-cuenta-info .menu-usuario-rol {
+    background: transparent;
+    color: #956b35;
+    padding: 0;
+    font-size: 10px;
+    font-weight: bold;
+    letter-spacing: 1px;
+}
+
+/* Enlace del perfil */
+
+.menu-usuario .menu-perfil-link {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 9px;
+    border-radius: 9px;
+    color: #432819;
+    font-family: Arial, sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: all 0.2s ease;
+}
+
+.menu-perfil-link i {
+    color: #a17c42;
+}
+
+.menu-perfil-link .menu-flecha {
+    margin-left: auto;
+    font-size: 11px;
+}
+
+.menu-usuario .menu-perfil-link:hover {
+    background: #f1e7d5;
+    color: #432819;
+}
+
+/* Boton cerrar sesion */
+
+.menu-usuario .menu-cerrar-sesion {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: 100%;
+    padding: 13px 15px;
+    border: 1px solid #79563a;
+    border-radius: 10px;
+    background: linear-gradient(
+        135deg,
+        #543523,
+        #2e1b12
+    );
+    color: #fff5df;
+    font-family: Arial, sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.menu-usuario .menu-cerrar-sesion:hover {
+    background: #79563a;
+    color: #ffffff;
+    box-shadow: 0 4px 12px rgba(67, 40, 25, 0.18);
+}

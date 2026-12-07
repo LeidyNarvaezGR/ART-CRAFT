@@ -52,6 +52,13 @@
         });
 
         const esCliente = elegido === 'cliente';
+        const enlaceRecuperacion = caja.querySelector('[data-recuperar-clave]');
+
+if (enlaceRecuperacion) {
+    enlaceRecuperacion.href = esCliente
+        ? enlaceRecuperacion.dataset.cliente
+        : enlaceRecuperacion.dataset.artesano;
+}
 
         caja.querySelectorAll('form[data-form-acceso]').forEach((formulario) => {
             formulario.action = esCliente ? formulario.dataset.accionCliente : formulario.dataset.accionArtesano;

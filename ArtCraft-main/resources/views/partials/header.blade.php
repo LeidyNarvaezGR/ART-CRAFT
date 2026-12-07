@@ -154,49 +154,84 @@
 
                             </span>
 
-                            <span class="menu-usuario-rol">
+                    <div class="menu-usuario">
 
-                                <i class="fa-solid {{ $esArtesano ? 'fa-palette' : 'fa-bag-shopping' }}"></i>
+    <div class="menu-cuenta-info">
 
-                                {{ $esArtesano ? 'Artesano' : 'Cliente' }}
+        <div class="menu-cuenta-avatar">
+            <i class="fa-solid fa-user"></i>
+        </div>
 
-                            </span>
+        <div class="menu-cuenta-datos">
 
-                            {{-- SOLO ARTESANOS --}}
+            <span class="menu-usuario-nombre">
+                {{ $usuarioActual['nombre'] }}
+            </span>
 
-                            @if ($esArtesano)
+            <span class="menu-usuario-rol">
 
-                                <a href="{{ route('perfil-artesano') }}">
-                                    Mi perfil de artesano
-                                </a>
+                <i class="fa-solid {{ $esArtesano ? 'fa-palette' : 'fa-bag-shopping' }}"></i>
 
-                                <a href="{{ route('subir-producto') }}">
-                                    Subir producto
-                                </a>
+                {{ $esArtesano ? 'Artesano' : 'Cliente' }}
 
-                            @endif
+            </span>
 
-                            {{-- SOLO CLIENTES --}}
+        </div>
 
-                            @if ($esCliente)
+    </div>
 
-                                <a href="{{ route('mi-perfil') }}">
-                                    Mi perfil
-                                </a>
+    {{-- PERFIL DEL ARTESANO --}}
 
-                            @endif
+    @if ($esArtesano)
 
-                            <form action="{{ route('salir') }}" method="POST">
+        <a href="{{ route('perfil-artesano') }}"
+           class="menu-perfil-link">
 
-                                @csrf
+            <i class="fa-solid fa-user"></i>
 
-                                <button type="submit">
-                                    Cerrar sesión
-                                </button>
+            <span>Mi perfil de artesano</span>
 
-                            </form>
+            <i class="fa-solid fa-chevron-right menu-flecha"></i>
 
-                        </div>
+        </a>
+
+    @endif
+
+    {{-- PERFIL DEL CLIENTE --}}
+
+    @if ($esCliente)
+
+        <a href="{{ route('mi-perfil') }}"
+           class="menu-perfil-link">
+
+            <i class="fa-solid fa-user"></i>
+
+            <span>Mi perfil</span>
+
+            <i class="fa-solid fa-chevron-right menu-flecha"></i>
+
+        </a>
+
+    @endif
+
+    {{-- CERRAR SESION --}}
+
+    <form action="{{ route('salir') }}"
+          method="POST">
+
+        @csrf
+
+        <button type="submit" class="menu-cerrar-sesion">
+
+            <i class="fa-solid fa-right-from-bracket"></i>
+
+            Cerrar sesión
+
+        </button>
+
+    </form>
+
+</div>
 
                     @else
 

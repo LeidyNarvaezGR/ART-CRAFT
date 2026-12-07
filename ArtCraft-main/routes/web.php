@@ -81,6 +81,7 @@ Route::post('/pago/crear', [PagoController::class, 'crear'])
 Route::get('/pago/respuesta/{orden}', [PagoController::class, 'respuesta'])
     ->name('pago.respuesta');
 
+
 Route::get('/mis-ordenes', [PagoController::class, 'misOrdenes'])
     ->middleware(AutenticarCliente::class)
     ->name('mis.ordenes');
@@ -272,4 +273,43 @@ Route::middleware('auth.admin')->group(function () {
 Route::post('/chatbot/mensaje', [ChatbotController::class, 'mensaje'])
     ->middleware('throttle:20,1')
     ->name('chatbot.mensaje');
+
+// RECUPERACION DE CONTRASEÑA ARTESANO Y ADMINISTRADOR
+
+foreach (['artesano', 'admin'] as $rol) {
+
+    Route::prefix($rol)->name($rol.'.')->group(function () use ($rol) {
+
+        Route::get('/recuperar-clave', [
+            RecuperarClaveClienteController::class,
+            'solicitud'
+        ])
+        ->defaults('rol', $rol)
+        ->name('clave.solicitud');
+
+        Route::post('/recuperar-clave', [
+            RecuperarClaveClienteController::class,
+            'enviar'
+        ])
+        ->defaults('rol', $rol)
+        ->middleware('throttle:5,1')
+        ->name('clave.enviar');
+
+        Route::get('/restablecer-clave/{token}', [
+            RecuperarClaveClienteController::class,
+            'formulario'
+        ])
+        ->defaults('rol', $rol)
+        ->name('clave.restablecer');
+
+        Route::post('/restablecer-clave/{token}', [
+            RecuperarClaveClienteController::class,
+            'restablecer'
+        ])
+        ->defaults('rol', $rol)
+        ->middleware('throttle:5,1')
+        ->name('clave.guardar');
+
+    });
+}
     

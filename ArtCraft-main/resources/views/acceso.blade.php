@@ -46,7 +46,9 @@
 
             <div class="extras">
                 <label><input type="checkbox" name="recordarme"> Recordarme</label>
-                <a href="#" data-turbo="false">¿Perdiste tu clave?</a>
+                <a href="{{ route('artesano.clave.solicitud') }}">
+    Recuperar contraseña de artesano
+</a>
             </div>
 
             <div class="social-login">

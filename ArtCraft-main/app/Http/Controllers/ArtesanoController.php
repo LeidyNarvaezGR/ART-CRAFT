@@ -28,13 +28,17 @@ class ArtesanoController extends Controller
         return $cuenta;
     }
 
-    public function perfil(): View
-    {
-        $cuenta = app(ClienteSesion::class)->guardiaArtesano->user();
+   public function perfil(): View|RedirectResponse
+{
+    $cuenta = app(ClienteSesion::class)->artesanoActivo(request());
 
-        $esArtesano = $cuenta
-            && $cuenta->rol === 'artesano'
-            && !$cuenta->bloqueado;
+    if (!$cuenta) {
+        return redirect()->route('acceso', [
+            'tipo' => 'artesano'
+        ]);
+    }
+
+    $esArtesano = true;
 
         $perfil = $esArtesano
             ? DB::table('perfiles_artesanos')
@@ -73,7 +77,7 @@ if ($esArtesano) {
 
         return view('perfil-artesano', [
             'esArtesano' => $esArtesano,
-            'nombre' => $esArtesano ? $cuenta->name : 'María Gómez',
+            'nombre' => $cuenta->name,
             'email' => $esArtesano ? $cuenta->email : null,
             'perfil' => $perfil,
             'artesano' => $esArtesano ? $cuenta : null,

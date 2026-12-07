@@ -55,10 +55,10 @@
     .aviso-simulacion {
         margin-top: 20px;
         padding: 12px;
-        background: #fff7ed;
+        background: #faf6ef;
         border-radius: 8px;
-        color: #9a3412;
-        font-size: 14px;
+        color: #6e4933;
+        font-size: 13px;
     }
 
     .acciones-pago {
@@ -99,8 +99,8 @@
 <main class="pago-pagina">
 
     <header class="pago-cabecera">
-        <h1>Comprobante de compra</h1>
-        <p>Resumen de tu pedido en ART CRAFT</p>
+        <h1>ART CRAFT PAY</h1>
+        <p>Comprobante de pago</p>
     </header>
 
     <div class="resultado-pago">
@@ -120,7 +120,7 @@
                 <i class="fa-solid fa-circle-check"></i>
             </span>
 
-            <h2>¡Pago de prueba aprobado!</h2>
+            <h2>¡Pago aprobado!</h2>
 
             <p>
                 Tu pedido se registró correctamente.
@@ -133,10 +133,10 @@
                 <i class="fa-solid fa-circle-xmark"></i>
             </span>
 
-            <h2>Pago de prueba rechazado</h2>
+            <h2>Pago rechazado</h2>
 
             <p>
-                No se pudo confirmar el pago simulado.
+                No se pudo completar la operación. Puedes intentarlo nuevamente.
             </p>
 
         @else
@@ -148,8 +148,7 @@
             <h2>Pago pendiente</h2>
 
             <p>
-                Tu pedido está registrado,
-                pero todavía no tiene un pago confirmado.
+                Tu pedido se registró como pendiente de confirmación. El estado no se actualizará automáticamente.
             </p>
 
         @endif
@@ -162,7 +161,7 @@
             </tr>
 
             <tr>
-                <th>Referencia</th>
+                <th>Referencia de pago</th>
                 <td>{{ $orden->referencia }}</td>
             </tr>
 
@@ -176,7 +175,7 @@
             </tr>
 
             <tr>
-                <th>Total</th>
+                <th>Total del pedido</th>
                 <td>
                     <strong>
                         $ {{ number_format($orden->total, 0, ',', '.') }} COP
@@ -188,8 +187,7 @@
 
         <div class="aviso-simulacion">
             <i class="fa-solid fa-circle-info"></i>
-            Esta transacción es una simulación académica.
-            No se realizó ningún cobro de dinero real.
+            Ambiente de prueba · No se realizaron cobros reales.
         </div>
 
         <div class="acciones-pago">

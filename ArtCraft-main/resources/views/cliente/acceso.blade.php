@@ -1,41 +1,95 @@
 @extends('layouts.app')
 
-@section('titulo', 'Acceso de clientes')
+@section('titulo', 'Acceder como cliente')
 
 @push('estilos')
-<link rel="stylesheet" data-turbo-track="dynamic" href="{{ asset('css/acceso.css') }}?v={{ filemtime(public_path('css/acceso.css')) }}">
+<link rel="stylesheet" href="{{ asset('css/acceso-cliente.css') }}?v={{ filemtime(public_path('css/acceso-cliente.css')) }}">
 @endpush
 
 @section('contenido')
-<div class="container">
-    <section class="login">
-        <h2>Acceder como cliente</h2>
 
-        @include('cliente.mensajes')
+<main class="acceso-cliente-pagina">
+    <section class="acceso-cliente-card">
+        <div class="acceso-cliente-grid">
 
-        <form action="{{ route('cliente.login') }}" method="POST" data-turbo="false">
-            @csrf
+            {{-- PANEL IZQUIERDO --}}
+            <div class="acceso-panel">
+                <h1 class="acceso-titulo">Acceder como cliente</h1>
+                <p class="acceso-texto">
+                    Inicia sesión para comprar tus artesanías favoritas,
+                    revisar tus pedidos y gestionar tu perfil.
+                </p>
 
-            <label for="usuario">Correo electrónico</label>
-            <input type="email" id="usuario" name="usuario" value="{{ old('usuario') }}"
-                autocomplete="username" maxlength="255" required>
+                @if (session('mensaje'))
+                    <div class="acceso-alerta">
+                        <i class="fa-solid fa-circle-check"></i>
+                        <span>{{ session('mensaje') }}</span>
+                    </div>
+                @endif
 
-            <label for="password">Contraseña</label>
-            <div class="password-field">
-                <input type="password" id="password" name="password" autocomplete="current-password" required>
+                @if ($errors->any())
+                    <div class="acceso-alerta" style="background:#fff1ef;color:#8a2f2f;">
+                        <i class="fa-solid fa-circle-exclamation"></i>
+                        <span>{{ $errors->first() }}</span>
+                    </div>
+                @endif
+
+                <form class="acceso-form" method="POST" action="{{ route('cliente.login') }}" data-turbo="false">
+                    @csrf
+
+                    <label for="usuario">Correo electrónico</label>
+
+<input
+    type="email"
+    id="usuario"
+    name="usuario"
+    value="{{ old('usuario') }}"
+    placeholder="Ingresa tu correo electrónico"
+    autocomplete="username"
+    maxlength="255"
+    required
+>
+
+                    <label for="password">Contraseña</label>
+                    <input
+                        type="password"
+                        id="password"
+                        name="password"
+                        placeholder="Ingresa tu contraseña"
+                        required
+                    >
+
+                    <button type="submit" class="acceso-boton">
+                        Ingresar
+                    </button>
+
+                    <div class="acceso-enlaces">
+                        <a href="{{ route('cliente.clave.solicitud') }}">
+                            ¿Olvidaste tu contraseña?
+                        </a>
+
+                        <a href="{{ route('acceso', ['tipo' => 'artesano']) }}">
+                            Ingresar como artesano
+                        </a>
+                    </div>
+                </form>
             </div>
 
-            <button type="submit" class="btn-ingresar">Ingresar</button>
-            <p><a href="{{ route('cliente.clave.solicitud') }}">Olvidé mi contraseña</a></p>
-        </form>
+            {{-- PANEL DERECHO --}}
+            <div class="acceso-panel">
+                <h2 class="acceso-titulo">Registro</h2>
+                <p class="acceso-texto">
+                    Crea tu cuenta para guardar tus productos favoritos,
+                    realizar compras y acceder a tu perfil de cliente.
+                </p>
 
-        <p><a href="{{ route('acceso', ['tipo' => 'artesano']) }}">Ingresar como artesano</a></p>
-    </section>
+                <a href="{{ route('registro') }}" class="acceso-registro-boton">
+                    Registrarse
+                </a>
+            </div>
 
-    <section class="registro">
-        <h2>Registro</h2>
-        <p>Crea tu cuenta para acceder a tu perfil de cliente.</p>
-        <a href="{{ route('cliente.registro') }}" class="btn-registrarse">Registrarse</a>
+        </div>
     </section>
-</div>
+</main>
+
 @endsection
